@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -603,7 +603,7 @@
         </div>
         <div class="hud-pill">
           <span class="hud-label">Speed</span>
-          <span class="hud-value" id="hudSpeed">80 km/h</span>
+          <span class="hud-value" id="hudSpeed">48 km/h</span>
         </div>
       </div>
       <div class="hud-actions">
@@ -707,7 +707,7 @@
         </div>
         <div class="stat-card">
           <div class="s-lbl">Top Speed</div>
-          <div class="s-val" id="goSpeed" style="color:#fb923c;">80 km/h</div>
+          <div class="s-val" id="goSpeed" style="color:#fb923c;">48 km/h</div>
         </div>
       </div>
       <button class="primary-btn" id="btnPlayAgain">PLAY AGAIN</button>
@@ -730,6 +730,9 @@
       const PLAYER_LEN = 2.9;
       const MAX_Z = 175;
       const CAM_HEIGHT = 6.2;
+
+      const START_SPEED_KMH = 48; // 40% slower than 80 km/h for smooth reaction time
+      const MAX_SPEED_KMH = 215;
 
       const STATIONS = [
         "AGRA CANTT",
@@ -798,7 +801,6 @@
         const isPortrait = H > W;
         HORIZON_Y = H * (isPortrait ? 0.35 : 0.32);
 
-        // Compute scale at PLAYER_Z so 3 lanes fit horizontally AND vertically across any aspect ratio
         const targetTrackScreenW = W * (isPortrait ? 0.84 : 0.48);
         const maxScaleByWidth = targetTrackScreenW / (LANE_WIDTH * 3.1);
         const maxScaleByHeight = (H * (isPortrait ? 0.33 : 0.52)) / CAM_HEIGHT;
@@ -950,7 +952,7 @@
 
           const pitchShift = Math.pow(1.035, this.coinStreak);
           const t = this.ctx.currentTime;
-          const freqs = [987.77 * pitchShift, 1318.51 * pitchShift]; // B5 -> E6
+          const freqs = [987.77 * pitchShift, 1318.51 * pitchShift];
 
           freqs.forEach((f, idx) => {
             const osc = this.ctx.createOscillator();
@@ -972,7 +974,7 @@
           this.init();
           if (!this.canPlay()) return;
           const t = this.ctx.currentTime;
-          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+          const notes = [523.25, 659.25, 783.99, 1046.5];
           notes.forEach((freq, i) => {
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
@@ -993,7 +995,6 @@
           this.init();
           if (!this.canPlay()) return;
           const t = this.ctx.currentTime;
-          // Authentic Indian Railways dual-tone air horn (F#4 + A4/Bb4 industrial chord)
           const hornFreqs = [311.13, 392.0];
           const masterHorn = this.ctx.createGain();
           const filter = this.ctx.createBiquadFilter();
@@ -1012,7 +1013,7 @@
             const osc = this.ctx.createOscillator();
             osc.type = "sawtooth";
             osc.frequency.setValueAtTime(f * 1.02, t);
-            osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + 0.54); // subtle Doppler drop
+            osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + 0.54);
             osc.connect(filter);
             osc.start(t);
             osc.stop(t + 0.58);
@@ -1024,7 +1025,6 @@
           if (!this.canPlay() || !this.noiseBuf) return;
           const t = this.ctx.currentTime;
 
-          // Glassy shatter burst
           const src = this.ctx.createBufferSource();
           src.buffer = this.noiseBuf;
           const hp = this.ctx.createBiquadFilter();
@@ -1039,7 +1039,6 @@
           src.start(t);
           src.stop(t + 0.36);
 
-          // Resonant energy drop
           const osc = this.ctx.createOscillator();
           const g2 = this.ctx.createGain();
           osc.type = "sine";
@@ -1058,7 +1057,6 @@
           if (!this.canPlay() || !this.noiseBuf) return;
           const t = this.ctx.currentTime;
 
-          // Heavy sub impact
           const sub = this.ctx.createOscillator();
           const subG = this.ctx.createGain();
           sub.type = "sawtooth";
@@ -1071,7 +1069,6 @@
           sub.start(t);
           sub.stop(t + 0.6);
 
-          // Metallic derailment crunch
           const src = this.ctx.createBufferSource();
           src.buffer = this.noiseBuf;
           const bp = this.ctx.createBiquadFilter();
@@ -1100,14 +1097,13 @@
 
       let score = 0;
       let runCoins = 0;
-      let speedKmh = 80;
-      let topSpeedKmh = 80;
+      let speedKmh = START_SPEED_KMH;
+      let topSpeedKmh = START_SPEED_KMH;
       let distanceTraveled = 0;
       let trackScroll = 0;
       let globalTime = 0;
       let gameOverTimestamp = 0;
 
-      // Camera & VFX state
       let camX = 0;
       let shakeTime = 0;
       let shakeMag = 0;
@@ -1115,7 +1111,6 @@
       let shockwaveRadius = 0;
       let shockwaveAlpha = 0;
 
-      // Player state
       const player = {
         lane: 1,
         targetLane: 1,
@@ -1134,7 +1129,6 @@
         starTimer: 0
       };
 
-      // World arrays
       let obstacles = [];
       let coins = [];
       let powerups = [];
@@ -1144,12 +1138,11 @@
       let speedLines = [];
       let stars = [];
 
-      let nextSpawnZ = 55;
+      let distUntilNextWave = 72;
       let nextStationIdx = 0;
       let nextStationSpawnDist = 20;
       let lastHornTime = 0;
 
-      // Skyline offscreen cache
       let skylineCanvas = null;
 
       function initStars() {
@@ -1189,7 +1182,6 @@
         sctx.clearRect(0, 0, sw, sh);
         sctx.fillStyle = "#0b0e29";
 
-        // Distant city blocks, water tanks, and iconic domes
         let bx = 0;
         let seed = 42;
         const rand = () => {
@@ -1202,7 +1194,6 @@
           const bh = 22 + rand() * 58;
           sctx.fillRect(bx, sh - bh, bw + 1, bh);
 
-          // Tiny warm lit windows on some buildings
           if (rand() > 0.45 && bh > 35) {
             sctx.fillStyle = "rgba(253, 224, 71, 0.25)";
             for (let wy = sh - bh + 8; wy < sh - 10; wy += 9) {
@@ -1213,7 +1204,6 @@
             sctx.fillStyle = "#0b0e29";
           }
 
-          // Occasional temple/mosque dome or clock tower silhouette
           if (rand() > 0.82) {
             const cx = bx + bw * 0.5;
             sctx.beginPath();
@@ -1224,14 +1214,12 @@
           bx += bw - 2;
         }
 
-        // Howrah-style cantilevered steel bridge silhouette on the right-center horizon
         const brX = sw * 0.58;
         const brW = 240;
         const brBase = sh - 8;
         sctx.strokeStyle = "#0d1233";
         sctx.lineWidth = 3;
         sctx.beginPath();
-        // Arch truss
         sctx.moveTo(brX, brBase);
         sctx.lineTo(brX + 40, brBase - 54);
         sctx.lineTo(brX + 85, brBase - 32);
@@ -1279,7 +1267,7 @@
       }
 
       function kmhToWorldSpeed(kmh) {
-        return kmh * 0.35; // 80 km/h -> 28 u/s, 200 km/h -> 70 u/s
+        return kmh * 0.35; // 48 km/h -> 16.8 u/s (40% slower than 80 km/h), 200 km/h -> 70 u/s
       }
 
       /* =========================================================================
@@ -1288,8 +1276,8 @@
       function resetWorld() {
         score = 0;
         runCoins = 0;
-        speedKmh = 80;
-        topSpeedKmh = 80;
+        speedKmh = START_SPEED_KMH;
+        topSpeedKmh = START_SPEED_KMH;
         distanceTraveled = 0;
         trackScroll = 0;
 
@@ -1322,26 +1310,23 @@
         particles = [];
         stationBoards = [];
 
-        // Populate initial OHE catenary masts down the horizon
         masts = [];
         for (let z = 8; z < MAX_Z; z += 22) {
           masts.push({ z });
         }
 
-        // Start prominently with AGRA CANTT right ahead on the platform edge!
         nextStationIdx = 0;
         stationBoards.push({
-          z: 62,
+          z: 68,
           side: -1,
           name: STATIONS[nextStationIdx++ % STATIONS.length]
         });
         nextStationSpawnDist = 85;
 
-        nextSpawnZ = 52;
-        spawnWave(52);
-        spawnWave(94);
-        spawnWave(138);
-        nextSpawnZ = 172;
+        // Generous initial obstacle spacing so players have plenty of time to react
+        spawnWave(82);
+        spawnWave(156);
+        distUntilNextWave = 68;
 
         updateHUD();
       }
@@ -1379,7 +1364,6 @@
         shakeMag = 16;
         impactFlash = 0.85;
 
-        // Explosion spark burst at train nose
         spawnBurst(player.x, player.y + 1.1, PLAYER_Z + 1.2, 42, "#fb7185", "#fde047", 12);
 
         const finalScore = Math.floor(score);
@@ -1411,9 +1395,9 @@
       }
 
       /* =========================================================================
-       * 7. FAIR WAVE SPAWNER (ALWAYS GUARANTEES >= 1 CLEAR PATH)
+       * 7. FAIR WAVE SPAWNER (GENEROUS SPACING + GUARANTEED CLEAR PATH)
        * ========================================================================= */
-      function spawnCoinLine(lane, startZ, count, spacing = 3.6, y = 0.65) {
+      function spawnCoinLine(lane, startZ, count, spacing = 3.8, y = 0.65) {
         for (let i = 0; i < count; i++) {
           coins.push({
             lane,
@@ -1466,11 +1450,11 @@
       function spawnWave(z) {
         const lanes = shuffleLanes();
         const roll = Math.random();
-        const difficulty = Math.min(1, (speedKmh - 80) / 130);
+        const difficulty = Math.min(1, (speedKmh - START_SPEED_KMH) / 140);
 
         if (roll < 0.30) {
           // Pattern 1: 1-2 Oncoming Express Trains + guaranteed free lane with coin trail
-          const trainCount = Math.random() < 0.45 + difficulty * 0.35 ? 2 : 1;
+          const trainCount = Math.random() < 0.35 + difficulty * 0.4 ? 2 : 1;
           for (let i = 0; i < trainCount; i++) {
             const l = lanes[i];
             const style = Math.random() < 0.5 ? "rajdhani" : "shatabdi";
@@ -1481,18 +1465,18 @@
               x: LANE_X[l],
               z: z + i * 3.5,
               length: 14,
-              speedExtra: 14 + Math.random() * 10,
+              speedExtra: 10 + Math.random() * 4,
               honked: false,
               destroyed: false
             });
           }
           const freeLane = lanes[2];
-          spawnCoinLine(freeLane, z - 4, 5, 3.8, 0.65);
+          spawnCoinLine(freeLane, z - 4, 6, 4.0, 0.65);
           if (Math.random() < 0.24) {
-            spawnPowerUp(freeLane, z + 16);
+            spawnPowerUp(freeLane, z + 22);
           }
         } else if (roll < 0.56) {
-          // Pattern 2: Barricade(s) with jump-arc Rupee coins + adjacent hazard
+          // Pattern 2: Barricade with jump-arc Rupee coins + optional train in another lane
           const bLane = lanes[0];
           obstacles.push({
             type: "barricade",
@@ -1504,7 +1488,7 @@
           });
           spawnCoinJumpArc(bLane, z);
 
-          if (Math.random() < 0.65) {
+          if (Math.random() < 0.6) {
             const tLane = lanes[1];
             obstacles.push({
               type: "train",
@@ -1513,7 +1497,7 @@
               x: LANE_X[tLane],
               z: z + 2,
               length: 14,
-              speedExtra: 15,
+              speedExtra: 10 + Math.random() * 4,
               honked: false,
               destroyed: false
             });
@@ -1521,10 +1505,10 @@
           if (Math.random() < 0.22) {
             spawnPowerUp(lanes[2], z + 4);
           } else {
-            spawnCoinLine(lanes[2], z - 2, 4, 3.6, 0.65);
+            spawnCoinLine(lanes[2], z - 2, 5, 3.8, 0.65);
           }
         } else if (roll < 0.80) {
-          // Pattern 3: Overhead SIGNAL Gantry (slide under!) + barricade/train in others
+          // Pattern 3: Overhead SIGNAL Gantry (slide under!) + adjacent hazard + clear lane
           const gLane = lanes[0];
           obstacles.push({
             type: "gantry",
@@ -1534,9 +1518,8 @@
             length: 1.2,
             destroyed: false
           });
-          spawnCoinLine(gLane, z - 5, 4, 3.5, 0.55);
+          spawnCoinLine(gLane, z - 5, 4, 3.6, 0.55);
 
-          // Second lane gets either a barricade or another gantry
           const secondLane = lanes[1];
           if (Math.random() < 0.6) {
             obstacles.push({
@@ -1561,7 +1544,7 @@
             spawnPowerUp(lanes[2], z + 2);
           }
         } else {
-          // Pattern 4: Full-track tactical challenge (2 barricades + 1 gantry -> every lane requires Jump or Slide!)
+          // Pattern 4: Tactical Jump / Slide wave across lanes
           obstacles.push({
             type: "barricade",
             lane: lanes[0],
@@ -1578,7 +1561,7 @@
             length: 1.2,
             destroyed: false
           });
-          if (Math.random() < 0.65) {
+          if (Math.random() < 0.55) {
             obstacles.push({
               type: "barricade",
               lane: lanes[2],
@@ -1589,7 +1572,7 @@
             });
             spawnCoinJumpArc(lanes[2], z);
           } else {
-            spawnCoinLine(lanes[2], z - 4, 5, 3.6, 0.65);
+            spawnCoinLine(lanes[2], z - 4, 5, 3.8, 0.65);
           }
         }
       }
@@ -1631,7 +1614,6 @@
       function triggerSlide() {
         if (gameState !== STATE.PLAYING) return;
         if (player.isJumping && player.y > 0.05) {
-          // Snappy fast-fall cancel!
           player.vy = Math.min(player.vy, -24);
           player.isSliding = true;
           player.slideTimer = 0.58;
@@ -1643,7 +1625,6 @@
           player.squashY = 0.62;
           sound.playSlide();
         } else {
-          // Refresh slide briefly if tapped again near end
           player.slideTimer = Math.max(player.slideTimer, 0.45);
         }
       }
@@ -1692,7 +1673,6 @@
         }
       });
 
-      // Responsive Touch Swipe Detection on Canvas
       let touchStartX = 0;
       let touchStartY = 0;
       let touchHandled = false;
@@ -1744,7 +1724,6 @@
         activeTouchId = null;
       }, { passive: true });
 
-      // Ergonomic On-Screen Buttons (zero-lag pointerdown)
       function bindTouchButton(el, fn) {
         el.addEventListener("pointerdown", (e) => {
           e.preventDefault();
@@ -1763,7 +1742,6 @@
       bindTouchButton(document.getElementById("tUp"), triggerJump);
       bindTouchButton(document.getElementById("tDown"), triggerSlide);
 
-      // UI Buttons
       document.getElementById("btnPlay").addEventListener("click", startGame);
       document.getElementById("btnPlayAgain").addEventListener("click", startGame);
       document.getElementById("btnResume").addEventListener("click", resumeGame);
@@ -1819,8 +1797,7 @@
         globalTime += dt;
 
         if (gameState === STATE.START) {
-          // Subtle live attract-mode background scroll
-          const idleSpeed = kmhToWorldSpeed(65);
+          const idleSpeed = kmhToWorldSpeed(START_SPEED_KMH);
           trackScroll = (trackScroll + idleSpeed * dt) % 10000;
           masts.forEach((m) => {
             m.z -= idleSpeed * dt;
@@ -1835,7 +1812,6 @@
 
         if (gameState === STATE.PAUSED) return;
 
-        // Always update particles, camera shake, shockwave even during brief post-crash moment
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -1859,10 +1835,9 @@
 
         if (gameState !== STATE.PLAYING) return;
 
-        // Progressive speed scaling: 80 km/h -> 200+ km/h
-        const targetCap = 225;
-        const speedRate = speedKmh < 140 ? 1.55 : speedKmh < 185 ? 1.15 : 0.55;
-        speedKmh = Math.min(targetCap, speedKmh + speedRate * dt);
+        // Gentle, reduced speed acceleration from 48 km/h -> 200+ km/h
+        const speedRate = speedKmh < 110 ? 0.62 : speedKmh < 160 ? 0.45 : 0.24;
+        speedKmh = Math.min(MAX_SPEED_KMH, speedKmh + speedRate * dt);
         if (speedKmh > topSpeedKmh) topSpeedKmh = speedKmh;
 
         const worldSpeed = kmhToWorldSpeed(speedKmh);
@@ -1870,7 +1845,6 @@
         distanceTraveled += moveZ;
         trackScroll += moveZ;
 
-        // Score gain
         const mult = player.starTimer > 0 ? 2 : 1;
         score += moveZ * 1.4 * mult;
 
@@ -1882,13 +1856,12 @@
         const velX = (player.x - prevX) / Math.max(0.001, dt);
         player.bankAngle += (velX * 0.015 - player.bankAngle) * Math.min(1, 14 * dt);
 
-        // Camera gently follows player x for subtle 3D parallax
         camX += (player.x * 0.38 - camX) * Math.min(1, 8 * dt);
 
         // Jump physics
         if (player.isJumping || player.y > 0) {
           player.y += player.vy * dt;
-          player.vy -= 44 * dt; // Snappy gravity
+          player.vy -= 44 * dt;
           if (player.y <= 0) {
             player.y = 0;
             player.vy = 0;
@@ -1914,18 +1887,15 @@
         player.squashX += (targetSX - player.squashX) * Math.min(1, 14 * dt);
         player.squashY += (targetSY - player.squashY) * Math.min(1, 14 * dt);
 
-        // Power-up & invulnerability timers
         if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
         if (player.magnetTimer > 0) player.magnetTimer = Math.max(0, player.magnetTimer - dt);
         if (player.starTimer > 0) player.starTimer = Math.max(0, player.starTimer - dt);
 
-        // Rail sparks under wheels at speed
         if (!player.isJumping && Math.random() < (speedKmh > 130 ? 0.55 : 0.25)) {
           spawnWheelSpark(player.x - 0.72, PLAYER_Z + 0.6);
           spawnWheelSpark(player.x + 0.72, PLAYER_Z + 0.6);
         }
 
-        // 2x Star golden aura sparkles
         if (player.starTimer > 0 && Math.random() < 0.4) {
           particles.push({
             x: player.x + (Math.random() - 0.5) * 2.0,
@@ -1958,19 +1928,18 @@
             name: STATIONS[nextStationIdx % STATIONS.length]
           });
           nextStationIdx++;
-          nextStationSpawnDist = 110 + Math.random() * 35;
+          nextStationSpawnDist = 115 + Math.random() * 35;
         }
         for (let i = stationBoards.length - 1; i >= 0; i--) {
           stationBoards[i].z -= moveZ;
           if (stationBoards[i].z < 2) stationBoards.splice(i, 1);
         }
 
-        // Spawn upcoming obstacle waves
-        nextSpawnZ -= moveZ;
-        if (nextSpawnZ < MAX_Z - 20) {
-          const gap = Math.max(30, worldSpeed * 0.92);
+        // Spawn upcoming obstacle waves with generous spacing (2.25s+ reaction window)
+        distUntilNextWave -= moveZ;
+        if (distUntilNextWave <= 0) {
           spawnWave(MAX_Z);
-          nextSpawnZ = MAX_Z + gap;
+          distUntilNextWave = Math.max(68, worldSpeed * 2.25);
         }
 
         // Player Hitbox
@@ -1987,7 +1956,6 @@
           const obMove = ob.type === "train" ? moveZ + ob.speedExtra * dt : moveZ;
           ob.z -= obMove;
 
-          // Trigger Indian locomotive air horn when oncoming train approaches
           if (ob.type === "train" && !ob.honked && ob.z < 76 && ob.z > 40) {
             ob.honked = true;
             const now = performance.now();
@@ -2023,7 +1991,7 @@
             } else if (ob.type === "gantry") {
               oMinX = ob.x - 0.98;
               oMaxX = ob.x + 0.98;
-              oMinY = 1.48; // Player sliding height (1.08) passes cleanly underneath!
+              oMinY = 1.48;
               oMaxY = 3.3;
             }
 
@@ -2033,7 +2001,6 @@
 
             if (hitX && hitY && hitZ) {
               if (player.shield) {
-                // Shield absorbs impact with shockwave!
                 player.shield = false;
                 player.invulnTimer = 1.3;
                 ob.destroyed = true;
@@ -2041,7 +2008,6 @@
                 sound.playShieldBreak();
                 shakeTime = 0.25;
                 shakeMag = 9;
-                const pCenter = project(player.x, player.y + 1.2, PLAYER_Z + 1.0);
                 shockwaveRadius = 20;
                 shockwaveAlpha = 0.95;
                 spawnBurst(ob.x, 1.4, ob.z + 0.5, 28, "#22d3ee", "#ffffff", 11);
@@ -2073,7 +2039,6 @@
             c.z += (tz - c.z) * pull * 0.85;
           }
 
-          // Pickup check
           const dx = Math.abs(c.x - player.x);
           const dy = Math.abs(c.y - (player.y + (player.isSliding ? 0.65 : 1.15)));
           const dz = c.z - (PLAYER_Z + 1.3);
@@ -2125,8 +2090,8 @@
         const spd = Math.round(speedKmh);
         hudSpeedEl.textContent = spd + " km/h";
 
-        hudSpeedEl.classList.toggle("hud-speed-fast", spd >= 130 && spd < 180);
-        hudSpeedEl.classList.toggle("hud-speed-hyper", spd >= 180);
+        hudSpeedEl.classList.toggle("hud-speed-fast", spd >= 125 && spd < 175);
+        hudSpeedEl.classList.toggle("hud-speed-hyper", spd >= 175);
         hudMultTag.classList.toggle("active", player.starTimer > 0);
 
         puShieldBadge.classList.toggle("active", player.shield);
@@ -2147,7 +2112,6 @@
       function render() {
         ctx.save();
 
-        // Apply camera impact shake
         if (shakeTime > 0) {
           const mag = shakeMag * (shakeTime / 0.45);
           ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
@@ -2157,7 +2121,6 @@
         drawTrackEnvironment();
         drawOHEWiresBack();
 
-        // Collect all 3D drawables for accurate painter's sorting (back-to-front)
         const drawList = [];
 
         for (let i = 0; i < stationBoards.length; i++) {
@@ -2182,15 +2145,11 @@
 
         for (let i = 0; i < obstacles.length; i++) {
           const ob = obstacles[i];
-          // Sort trains by front face z so adjacent lanes overlap accurately
-          const sz = ob.type === "train" ? ob.z : ob.z;
-          drawList.push({ sortZ: sz, fn: () => drawObstacle(ob) });
+          drawList.push({ sortZ: ob.z, fn: () => drawObstacle(ob) });
         }
 
-        // Player Vande Bharat Express
         drawList.push({ sortZ: PLAYER_Z + 1.4, fn: () => drawPlayerTrain() });
 
-        // Particles
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           drawList.push({ sortZ: p.z, fn: () => drawParticle(p) });
@@ -2205,7 +2164,6 @@
         ctx.restore();
       }
 
-      /* ---------- Sky, Sun, Stars & Skyline ---------- */
       function drawSkyAndHorizon() {
         const skyGrad = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 24);
         skyGrad.addColorStop(0.0, "#06091f");
@@ -2216,7 +2174,6 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(-20, -20, W + 40, HORIZON_Y + 45);
 
-        // Twinkling twilight stars in upper sky
         for (let i = 0; i < stars.length; i++) {
           const st = stars[i];
           const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(globalTime * st.speed + st.phase));
@@ -2226,7 +2183,6 @@
           ctx.fill();
         }
 
-        // Glowing setting sun slightly off-center
         const sunX = W * 0.5 - camX * 8;
         const sunY = HORIZON_Y - 12;
         const sunR = Math.min(W, H) * 0.085;
@@ -2250,13 +2206,11 @@
         ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Distant silhouetted city & bridge skyline with camera parallax
         if (skylineCanvas) {
           const sx = -camX * 14 - (skylineCanvas.width - W) * 0.5;
           ctx.drawImage(skylineCanvas, sx, HORIZON_Y - skylineCanvas.height + 6);
         }
 
-        // Warm horizon atmospheric haze band
         const haze = ctx.createLinearGradient(0, HORIZON_Y - 26, 0, HORIZON_Y + 34);
         haze.addColorStop(0, "rgba(251, 146, 60, 0)");
         haze.addColorStop(0.5, "rgba(253, 186, 116, 0.32)");
@@ -2265,9 +2219,7 @@
         ctx.fillRect(0, HORIZON_Y - 26, W, 60);
       }
 
-      /* ---------- 3-Lane Railway Track, Ballast, Sleepers & Steel Rails ---------- */
       function drawTrackEnvironment() {
-        // Dark twilight ground plain below horizon
         const groundGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
         groundGrad.addColorStop(0, "#241935");
         groundGrad.addColorStop(0.35, "#151226");
@@ -2278,13 +2230,11 @@
         const nearZ = Z_BOTTOM;
         const farZ = MAX_Z;
 
-        // Crushed-stone ballast embankment
         const bFarL = project(-5.2, 0, farZ);
         const bFarR = project(5.2, 0, farZ);
         const bNearL = project(-5.2, 0, nearZ);
         const bNearR = project(5.2, 0, nearZ);
 
-        // Outer embankment shoulders
         const sFarL = project(-6.5, -0.35, farZ);
         const sFarR = project(6.5, -0.35, farZ);
         const sNearL = project(-6.5, -0.35, nearZ);
@@ -2312,7 +2262,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Crushed-stone ballast texture strips scrolling cleanly
         const sleeperStep = 1.65;
         const offset = trackScroll % sleeperStep;
         const startZ = Math.floor(nearZ / sleeperStep) * sleeperStep - offset;
@@ -2324,11 +2273,9 @@
           const pL2 = project(-4.95, 0.0, z + 0.42);
           const thick = Math.max(1, pL.y - pL2.y);
 
-          // Subtle ballast stone bands between sleepers
           ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
           ctx.fillRect(pL.x, pL.y, pR.x - pL.x, Math.max(1, thick * 0.4));
 
-          // Concrete/wooden sleepers per lane
           const fade = Math.max(0.15, 1 - z / farZ);
           for (let lane = 0; lane < 3; lane++) {
             const lx = LANE_X[lane];
@@ -2340,7 +2287,6 @@
             ctx.fillStyle = `rgba(88, 78, 86, ${(0.82 * fade).toFixed(2)})`;
             ctx.fillRect(slL.x, slBack.y, slR.x - slL.x, h);
 
-            // Concrete sleeper top highlight
             if (h > 2.2) {
               ctx.fillStyle = `rgba(148, 138, 146, ${(0.35 * fade).toFixed(2)})`;
               ctx.fillRect(slL.x, slBack.y, slR.x - slL.x, h * 0.32);
@@ -2348,7 +2294,6 @@
           }
         }
 
-        // Dual Metallic Steel Rails per lane (6 continuous rails!)
         const railHalfGauge = 0.72;
         for (let lane = 0; lane < 3; lane++) {
           const cx = LANE_X[lane];
@@ -2357,7 +2302,6 @@
             const pFar = project(rx, 0.06, farZ);
             const pNear = project(rx, 0.06, nearZ);
 
-            // Dark steel rail web
             ctx.strokeStyle = "#334155";
             ctx.lineWidth = Math.max(1.5, 0.14 * (FOCAL_LEN / nearZ));
             ctx.beginPath();
@@ -2365,7 +2309,6 @@
             ctx.lineTo(pNear.x, pNear.y);
             ctx.stroke();
 
-            // Specular metallic highlight top of rail
             const specGrad = ctx.createLinearGradient(0, pFar.y, 0, pNear.y);
             specGrad.addColorStop(0, "rgba(253, 186, 116, 0.35)");
             specGrad.addColorStop(0.5, "rgba(226, 232, 240, 0.8)");
@@ -2380,13 +2323,11 @@
         }
       }
 
-      /* ---------- OHE Overhead Catenary Wires & Masts ---------- */
       function drawOHEWiresBack() {
         const nearZ = Z_BOTTOM;
         const farZ = MAX_Z;
         for (let lane = 0; lane < 3; lane++) {
           const lx = LANE_X[lane];
-          // Contact wire at y = 4.65 & catenary wire at y = 5.25
           [4.65, 5.25].forEach((wy, idx) => {
             const pF = project(lx, wy, farZ);
             const pN = project(lx, wy, nearZ);
@@ -2414,7 +2355,6 @@
         ctx.strokeStyle = `rgba(100, 116, 139, ${fade.toFixed(2)})`;
         ctx.lineWidth = poleW;
 
-        // Left & Right steel masts
         ctx.beginPath();
         ctx.moveTo(pLB.x, pLB.y);
         ctx.lineTo(pLT.x, pLT.y);
@@ -2422,7 +2362,6 @@
         ctx.lineTo(pRT.x, pRT.y);
         ctx.stroke();
 
-        // Overhead portal cross-boom spanning all 3 tracks
         const boomY = 5.25;
         const bL = project(-mastX, boomY, z);
         const bR = project(mastX, boomY, z);
@@ -2432,7 +2371,6 @@
         ctx.lineTo(bR.x, bR.y);
         ctx.stroke();
 
-        // Dropper insulators over each track
         ctx.strokeStyle = `rgba(203, 213, 225, ${(fade * 0.7).toFixed(2)})`;
         ctx.lineWidth = Math.max(1, 0.06 * pLB.s);
         for (let lane = 0; lane < 3; lane++) {
@@ -2445,7 +2383,6 @@
         }
       }
 
-      /* ---------- Iconic Yellow Indian Railway Station Nameboards ---------- */
       function drawStationBoard(sb) {
         if (sb.z < 2 || sb.z > MAX_Z) return;
         const sideX = sb.side * 6.0;
@@ -2459,13 +2396,11 @@
         const bx = pBase.x - boardW * 0.5;
         const by = pBase.y - postH - boardH;
 
-        // Twin steel mounting posts
         ctx.fillStyle = "#475569";
         const postW = Math.max(1.5, 0.13 * s);
         ctx.fillRect(bx + boardW * 0.2, pBase.y - postH, postW, postH);
         ctx.fillRect(bx + boardW * 0.8 - postW, pBase.y - postH, postW, postH);
 
-        // Iconic golden-yellow board with crisp black outer border
         ctx.fillStyle = "#facc15";
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = Math.max(1.2, 0.1 * s);
@@ -2473,12 +2408,10 @@
         ctx.fill();
         ctx.stroke();
 
-        // Inner black frame
         const pad = Math.max(1, 0.08 * s);
         ctx.lineWidth = Math.max(0.8, 0.03 * s);
         ctx.strokeRect(bx + pad, by + pad, boardW - pad * 2, boardH - pad * 2);
 
-        // Bold station typography
         if (boardW > 24) {
           ctx.fillStyle = "#09090b";
           const fontSize = Math.max(7, Math.min(26, boardH * 0.36));
@@ -2489,15 +2422,12 @@
         }
       }
 
-      /* ---------- Player Locomotive: Aerodynamic Vande Bharat Express ---------- */
       function drawPlayerTrain() {
-        // Blink during post-shield invulnerability
         if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) return;
 
         const baseZ = PLAYER_Z;
         const noseZ = PLAYER_Z + PLAYER_LEN;
 
-        // 1. Dynamic Ground Shadow (stays on track y=0, shrinks/fades with jump height)
         const shadowScale = Math.max(0.42, 1 - player.y * 0.15);
         const shadowAlpha = Math.max(0.18, 0.62 - player.y * 0.12);
         const shRear = project(player.x, 0.02, baseZ + 0.2);
@@ -2512,7 +2442,6 @@
         ctx.fill();
         ctx.restore();
 
-        // 2. Volumetric Twin LED Headlight Cones projecting forward onto tracks
         const headY = player.y + 0.72 * player.squashY;
         const leftHead = project(player.x - 0.56, headY, noseZ);
         const rightHead = project(player.x + 0.56, headY, noseZ);
@@ -2535,7 +2464,6 @@
         ctx.fill();
         ctx.restore();
 
-        // 3. Projected Vande Bharat 3D Geometry with banking tilt & squash/stretch
         const pRear = project(player.x, player.y, baseZ);
         const pFront = project(player.x, player.y, noseZ);
         const sR = pRear.s;
@@ -2552,13 +2480,11 @@
         ctx.rotate(player.bankAngle);
         ctx.translate(-pivotX, -pivotY);
 
-        // Rear coach cross-section coordinates
         const rL = pRear.x - halfW * sR;
         const rR = pRear.x + halfW * sR;
         const rTop = pRear.y - bodyH * sR;
         const rBot = pRear.y;
 
-        // Tapered aerodynamic nose cross-section coordinates
         const noseHalfW = 0.72 * player.squashX;
         const noseTopH = 1.02 * player.squashY;
         const fL = pFront.x - noseHalfW * sF;
@@ -2566,8 +2492,6 @@
         const fTop = pFront.y - noseTopH * sF;
         const fBot = pFront.y - 0.18 * sF;
 
-        // Side faces (visible cleanly during lane banking!)
-        // Left Side Panel
         ctx.fillStyle = "#cbd5e1";
         ctx.beginPath();
         ctx.moveTo(rL, rBot);
@@ -2577,7 +2501,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Right Side Panel
         ctx.fillStyle = "#94a3b8";
         ctx.beginPath();
         ctx.moveTo(rR, rBot);
@@ -2587,7 +2510,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Royal-blue & Saffron side stripes on both sides
         const stripeR1 = rBot - 0.55 * player.squashY * sR;
         const stripeF1 = fBot - 0.26 * player.squashY * sF;
         ctx.fillStyle = "#1d4ed8";
@@ -2607,7 +2529,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Aerodynamic White Roof & Sloped Nose Hood
         const roofGrad = ctx.createLinearGradient(0, rTop, 0, fBot);
         roofGrad.addColorStop(0, "#f8fafc");
         roofGrad.addColorStop(0.55, "#e2e8f0");
@@ -2623,13 +2544,11 @@
         ctx.closePath();
         ctx.fill();
 
-        // Rooftop AC pods & Diamond Pantograph on roof
         const acY = rTop + 0.14 * sR;
         ctx.fillStyle = "#64748b";
         roundRectPath(ctx, pRear.x - 0.42 * sR, acY, 0.84 * sR, 0.18 * sR, 3);
         ctx.fill();
 
-        // Pantograph raised frame
         ctx.strokeStyle = "#f97316";
         ctx.lineWidth = Math.max(1.5, 0.045 * sR);
         const pantoBaseY = rTop + 0.05 * sR;
@@ -2645,10 +2564,8 @@
         ctx.lineTo(pRear.x + 0.46 * sR, pantoTopY);
         ctx.stroke();
 
-        // Vande Bharat Royal-Blue & Saffron Aerodynamic Nose Stripes
         const midY = rTop + (fBot - rTop) * 0.52;
         const noseTipY = fBot;
-        // Royal Blue Chevron Band
         ctx.fillStyle = "#1e40af";
         ctx.beginPath();
         ctx.moveTo(rL + 0.05 * sR, midY - 0.18 * sR);
@@ -2660,7 +2577,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Saffron Accent Stripe
         ctx.fillStyle = "#f97316";
         ctx.beginPath();
         ctx.moveTo(rL + 0.07 * sR, midY - 0.24 * sR);
@@ -2672,7 +2588,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Dark Tinted Aerodynamic Cockpit Windshield
         const wsTop = rTop + 0.26 * player.squashY * sR;
         const wsBot = rTop + 0.78 * player.squashY * sR;
         const wsGrad = ctx.createLinearGradient(0, wsTop, 0, wsBot);
@@ -2689,7 +2604,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Windshield specular reflection slash
         ctx.fillStyle = "rgba(186, 230, 253, 0.22)";
         ctx.beginPath();
         ctx.moveTo(pRear.x - 0.5 * sR, wsTop + 0.06 * sR);
@@ -2699,7 +2613,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Rear Coach Face / Tail Lights (facing camera cleanly)
         const tailGrad = ctx.createLinearGradient(0, rTop + 0.35 * sR, 0, rBot);
         tailGrad.addColorStop(0, "#f1f5f9");
         tailGrad.addColorStop(0.55, "#cbd5e1");
@@ -2708,11 +2621,9 @@
         roundRectPath(ctx, rL + 0.04 * sR, rBot - 0.85 * player.squashY * sR, (halfW * 2 - 0.08) * sR, 0.82 * player.squashY * sR, 6);
         ctx.fill();
 
-        // Saffron tricolor stripe on rear/nose cowling
         ctx.fillStyle = "#ff9933";
         ctx.fillRect(rL + 0.06 * sR, rBot - 0.42 * player.squashY * sR, (halfW * 2 - 0.12) * sR, 0.11 * player.squashY * sR);
 
-        // Glowing Twin Tail / Marker Lights & Underbody Bogie
         ctx.fillStyle = "#ef4444";
         ctx.shadowColor = "#ef4444";
         ctx.shadowBlur = 10;
@@ -2723,7 +2634,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Twin Glowing LED Headlights on the Sloped Nose Tip
         const hlY = fBot - 0.16 * player.squashY * sF;
         ctx.fillStyle = "#fef9c3";
         ctx.shadowColor = "#fde047";
@@ -2734,7 +2644,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Active 2x Star Golden Aura
         if (player.starTimer > 0) {
           ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
           ctx.lineWidth = 3;
@@ -2743,7 +2652,6 @@
           ctx.stroke();
         }
 
-        // Active Shield Translucent Glowing Cyan Energy Dome
         if (player.shield) {
           const pulse = 0.85 + 0.15 * Math.sin(globalTime * 7);
           const domeCX = pRear.x;
@@ -2767,7 +2675,6 @@
         ctx.restore();
       }
 
-      /* ---------- Obstacles: Oncoming Trains, Barricades, SIGNAL Gantries ---------- */
       function drawObstacle(ob) {
         if (ob.z > MAX_Z || ob.z + ob.length < 1.5) return;
         if (ob.type === "train") drawOncomingTrain(ob);
@@ -2804,7 +2711,6 @@
         const bodyRoof = isRed ? "#7f1d1d" : "#172554";
         const stripeCol = isRed ? "#fef08a" : "#e2e8f0";
 
-        // Ground shadow
         ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
         ctx.beginPath();
         ctx.moveTo(bL, bBot);
@@ -2814,7 +2720,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Coach roof
         ctx.fillStyle = bodyRoof;
         ctx.beginPath();
         ctx.moveTo(bL, bTop);
@@ -2824,7 +2729,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Visible inner side wall depending on lane relative to camera
         if (ob.x > camX + 0.2) {
           ctx.fillStyle = bodyDark;
           ctx.beginPath();
@@ -2845,7 +2749,6 @@
           ctx.fill();
         }
 
-        // Front Locomotive Face
         const faceGrad = ctx.createLinearGradient(0, fTop, 0, fBot);
         faceGrad.addColorStop(0, bodyMain);
         faceGrad.addColorStop(0.75, bodyDark);
@@ -2854,12 +2757,10 @@
         roundRectPath(ctx, fL, fTop, fR - fL, fBot - fTop, Math.max(2, 0.14 * sF));
         ctx.fill();
 
-        // Express Horizontal Livery Stripe
         const stY = fTop + (fBot - fTop) * 0.44;
         ctx.fillStyle = stripeCol;
         ctx.fillRect(fL, stY, fR - fL, Math.max(2, (fBot - fTop) * 0.11));
 
-        // Dual Cab Windshields
         const wsY = fTop + (fBot - fTop) * 0.16;
         const wsH = (fBot - fTop) * 0.22;
         const wsW = (fR - fL) * 0.34;
@@ -2867,7 +2768,6 @@
         ctx.fillRect(fL + (fR - fL) * 0.11, wsY, wsW, wsH);
         ctx.fillRect(fR - (fR - fL) * 0.11 - wsW, wsY, wsW, wsH);
 
-        // Glowing Headlight Cluster (Upper cyclops light + twin lower marker lamps)
         ctx.fillStyle = "#fef9c3";
         ctx.shadowColor = "#fde047";
         ctx.shadowBlur = 14;
@@ -2878,7 +2778,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Red-and-white buffer cowcatcher bar
         const cowY = fBot - (fBot - fTop) * 0.14;
         ctx.fillStyle = "#f97316";
         ctx.fillRect(fL + 2, cowY, fR - fL - 4, Math.max(2, (fBot - fTop) * 0.1));
@@ -2892,17 +2791,14 @@
         const x = p.x - w * 0.5;
         const y = p.y - h;
 
-        // Ground shadow
         ctx.fillStyle = "rgba(0,0,0,0.45)";
         ctx.fillRect(x, p.y - 2, w, Math.max(3, 0.14 * s));
 
-        // Support legs
         ctx.fillStyle = "#334155";
         const legW = Math.max(2, 0.14 * s);
         ctx.fillRect(x + w * 0.12, p.y - h * 0.45, legW, h * 0.45);
         ctx.fillRect(x + w * 0.88 - legW, p.y - h * 0.45, legW, h * 0.45);
 
-        // Main yellow hazard panel
         const panelH = h * 0.62;
         ctx.save();
         roundRectPath(ctx, x, y, w, panelH, Math.max(2, 0.08 * s));
@@ -2910,7 +2806,6 @@
         ctx.fill();
         ctx.clip();
 
-        // Crisp black diagonal hazard stripes
         ctx.fillStyle = "#09090b";
         const stripeCount = 6;
         const sw = w / stripeCount;
@@ -2926,7 +2821,6 @@
         }
         ctx.restore();
 
-        // Dark border + red reflector end caps
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = Math.max(1, 0.04 * s);
         roundRectPath(ctx, x, y, w, panelH, Math.max(2, 0.08 * s));
@@ -2942,19 +2836,17 @@
         const s = p.s;
         const spanW = 2.25 * s;
         const topH = 3.25 * s;
-        const clearH = 1.52 * s; // Slide clearance underneath!
+        const clearH = 1.52 * s;
         const beamH = topH - clearH;
 
         const leftX = p.x - spanW * 0.5;
         const rightX = p.x + spanW * 0.5;
         const postW = Math.max(2, 0.15 * s);
 
-        // Tall steel side stanchions
         ctx.fillStyle = "#475569";
         ctx.fillRect(leftX, p.y - topH, postW, topH);
         ctx.fillRect(rightX - postW, p.y - topH, postW, topH);
 
-        // Overhead Red & White striped SIGNAL gate beam
         const beamY = p.y - topH;
         ctx.save();
         roundRectPath(ctx, leftX, beamY, spanW, beamH * 0.72, Math.max(2, 0.08 * s));
@@ -2969,7 +2861,6 @@
         }
         ctx.restore();
 
-        // Dark SIGNAL plate in center
         const plateW = spanW * 0.52;
         const plateH = beamH * 0.36;
         const plateX = p.x - plateW * 0.5;
@@ -2987,7 +2878,6 @@
           ctx.fillText("SIGNAL", p.x, plateY + plateH * 0.54, plateW * 0.88);
         }
 
-        // Twin glowing red signal lamps
         const blink = 0.7 + 0.3 * Math.sin(globalTime * 8);
         const lampR = Math.max(2.5, 0.13 * s);
         const lampY = beamY + beamH * 0.36;
@@ -3001,7 +2891,6 @@
         ctx.shadowBlur = 0;
       }
 
-      /* ---------- Collectibles: Spinning 3D Gold ₹ Coins & Power-Ups ---------- */
       function drawCoin(c) {
         if (c.z < 1.5 || c.z > MAX_Z) return;
         const bob = Math.sin(globalTime * 4.5 + c.z * 0.4) * 0.08;
@@ -3011,20 +2900,17 @@
         const spin = Math.cos(globalTime * 5.2 + c.z * 0.35);
         const rx = Math.max(1.8, r * Math.abs(spin));
 
-        // Ground shadow
         const sh = project(c.x, 0.02, c.z);
         ctx.fillStyle = "rgba(0,0,0,0.32)";
         ctx.beginPath();
         ctx.ellipse(sh.x, sh.y, r * 0.75, Math.max(1.5, r * 0.25), 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer metallic rim thickness for 3D coin look
         ctx.fillStyle = "#b45309";
         ctx.beginPath();
         ctx.ellipse(p.x + (spin >= 0 ? 1.5 : -1.5), p.y, rx, r, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gold face gradient
         const grad = ctx.createLinearGradient(p.x - rx, p.y - r, p.x + rx, p.y + r);
         grad.addColorStop(0, "#fef08a");
         grad.addColorStop(0.5, "#facc15");
@@ -3038,7 +2924,6 @@
         ctx.lineWidth = Math.max(0.8, r * 0.12);
         ctx.stroke();
 
-        // Crisp Indian Rupee symbol ₹ when facing camera
         if (rx > r * 0.42 && r > 7) {
           ctx.save();
           ctx.translate(p.x, p.y);
@@ -3071,7 +2956,6 @@
           icon = "⭐";
         }
 
-        // Glowing halo
         const halo = ctx.createRadialGradient(p.x, p.y, r * 0.2, p.x, p.y, r * 1.7);
         halo.addColorStop(0, glowCol);
         halo.addColorStop(1, "rgba(0,0,0,0)");
@@ -3080,7 +2964,6 @@
         ctx.arc(p.x, p.y, r * 1.7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Translucent orb
         ctx.fillStyle = "rgba(15, 23, 56, 0.85)";
         ctx.strokeStyle = rimCol;
         ctx.lineWidth = Math.max(1.5, r * 0.14);
@@ -3110,9 +2993,7 @@
         ctx.globalAlpha = 1;
       }
 
-      /* ---------- Screen-Space VFX: High-Speed Wind Streaks, Shield Shockwave, Impact Flash ---------- */
       function drawScreenVFX() {
-        // Speed-lines / wind streaks on edges above 130 km/h
         if (gameState === STATE.PLAYING && speedKmh > 130) {
           const intensity = Math.min(1, (speedKmh - 130) / 80);
           ctx.lineCap = "round";
@@ -3132,7 +3013,6 @@
           }
         }
 
-        // Shield shockwave ring
         if (shockwaveAlpha > 0) {
           const pCenter = project(player.x, player.y + 1.2, PLAYER_Z + 1.0);
           ctx.strokeStyle = `rgba(103, 232, 249, ${shockwaveAlpha.toFixed(2)})`;
@@ -3142,7 +3022,6 @@
           ctx.stroke();
         }
 
-        // Red impact flash on derailment
         if (impactFlash > 0) {
           ctx.fillStyle = `rgba(239, 68, 68, ${(impactFlash * 0.48).toFixed(2)})`;
           ctx.fillRect(-20, -20, W + 40, H + 40);
@@ -3164,7 +3043,6 @@
         requestAnimationFrame(loop);
       }
 
-      // Boot sequence
       window.addEventListener("resize", resizeCanvas);
       window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
 
