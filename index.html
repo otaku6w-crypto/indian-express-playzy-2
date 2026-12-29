@@ -731,7 +731,7 @@
       const MAX_Z = 175;
       const CAM_HEIGHT = 6.2;
 
-      const START_SPEED_KMH = 48; // 40% slower than 80 km/h for smooth reaction time
+      const START_SPEED_KMH = 48;
       const MAX_SPEED_KMH = 215;
 
       const STATIONS = [
@@ -1138,7 +1138,7 @@
       let speedLines = [];
       let stars = [];
 
-      let distUntilNextWave = 72;
+      let distUntilNextWave = 68;
       let nextStationIdx = 0;
       let nextStationSpawnDist = 20;
       let lastHornTime = 0;
@@ -1267,7 +1267,7 @@
       }
 
       function kmhToWorldSpeed(kmh) {
-        return kmh * 0.35; // 48 km/h -> 16.8 u/s (40% slower than 80 km/h), 200 km/h -> 70 u/s
+        return kmh * 0.35;
       }
 
       /* =========================================================================
@@ -1323,7 +1323,6 @@
         });
         nextStationSpawnDist = 85;
 
-        // Generous initial obstacle spacing so players have plenty of time to react
         spawnWave(82);
         spawnWave(156);
         distUntilNextWave = 68;
@@ -1364,7 +1363,7 @@
         shakeMag = 16;
         impactFlash = 0.85;
 
-        spawnBurst(player.x, player.y + 1.1, PLAYER_Z + 1.2, 42, "#fb7185", "#fde047", 12);
+        spawnBurst(player.x, player.y + 1.1, PLAYER_Z - 0.2, 42, "#fb7185", "#fde047", 12);
 
         const finalScore = Math.floor(score);
         const isNewBest = finalScore > bestScore;
@@ -1453,7 +1452,6 @@
         const difficulty = Math.min(1, (speedKmh - START_SPEED_KMH) / 140);
 
         if (roll < 0.30) {
-          // Pattern 1: 1-2 Oncoming Express Trains + guaranteed free lane with coin trail
           const trainCount = Math.random() < 0.35 + difficulty * 0.4 ? 2 : 1;
           for (let i = 0; i < trainCount; i++) {
             const l = lanes[i];
@@ -1476,7 +1474,6 @@
             spawnPowerUp(freeLane, z + 22);
           }
         } else if (roll < 0.56) {
-          // Pattern 2: Barricade with jump-arc Rupee coins + optional train in another lane
           const bLane = lanes[0];
           obstacles.push({
             type: "barricade",
@@ -1508,7 +1505,6 @@
             spawnCoinLine(lanes[2], z - 2, 5, 3.8, 0.65);
           }
         } else if (roll < 0.80) {
-          // Pattern 3: Overhead SIGNAL Gantry (slide under!) + adjacent hazard + clear lane
           const gLane = lanes[0];
           obstacles.push({
             type: "gantry",
@@ -1544,7 +1540,6 @@
             spawnPowerUp(lanes[2], z + 2);
           }
         } else {
-          // Pattern 4: Tactical Jump / Slide wave across lanes
           obstacles.push({
             type: "barricade",
             lane: lanes[0],
@@ -1835,7 +1830,6 @@
 
         if (gameState !== STATE.PLAYING) return;
 
-        // Gentle, reduced speed acceleration from 48 km/h -> 200+ km/h
         const speedRate = speedKmh < 110 ? 0.62 : speedKmh < 160 ? 0.45 : 0.24;
         speedKmh = Math.min(MAX_SPEED_KMH, speedKmh + speedRate * dt);
         if (speedKmh > topSpeedKmh) topSpeedKmh = speedKmh;
@@ -1848,7 +1842,6 @@
         const mult = player.starTimer > 0 ? 2 : 1;
         score += moveZ * 1.4 * mult;
 
-        // Player horizontal lane switching & banking
         const targetX = LANE_X[player.targetLane];
         const prevX = player.x;
         player.x += (targetX - player.x) * Math.min(1, 16 * dt);
@@ -1858,7 +1851,6 @@
 
         camX += (player.x * 0.38 - camX) * Math.min(1, 8 * dt);
 
-        // Jump physics
         if (player.isJumping || player.y > 0) {
           player.y += player.vy * dt;
           player.vy -= 44 * dt;
@@ -1868,12 +1860,11 @@
             player.isJumping = false;
             player.squashX = 1.14;
             player.squashY = 0.86;
-            spawnWheelSpark(player.x - 0.72, PLAYER_Z + 0.5);
-            spawnWheelSpark(player.x + 0.72, PLAYER_Z + 0.5);
+            spawnWheelSpark(player.x - 0.72, PLAYER_Z - 0.1);
+            spawnWheelSpark(player.x + 0.72, PLAYER_Z - 0.1);
           }
         }
 
-        // Slide timer
         if (player.isSliding) {
           player.slideTimer -= dt;
           if (player.slideTimer <= 0) {
@@ -1881,7 +1872,6 @@
           }
         }
 
-        // Squash & stretch recovery
         const targetSX = player.isSliding && !player.isJumping ? 1.15 : 1;
         const targetSY = player.isSliding && !player.isJumping ? 0.54 : 1;
         player.squashX += (targetSX - player.squashX) * Math.min(1, 14 * dt);
@@ -1892,15 +1882,15 @@
         if (player.starTimer > 0) player.starTimer = Math.max(0, player.starTimer - dt);
 
         if (!player.isJumping && Math.random() < (speedKmh > 130 ? 0.55 : 0.25)) {
-          spawnWheelSpark(player.x - 0.72, PLAYER_Z + 0.6);
-          spawnWheelSpark(player.x + 0.72, PLAYER_Z + 0.6);
+          spawnWheelSpark(player.x - 0.72, PLAYER_Z - 0.1);
+          spawnWheelSpark(player.x + 0.72, PLAYER_Z - 0.1);
         }
 
         if (player.starTimer > 0 && Math.random() < 0.4) {
           particles.push({
             x: player.x + (Math.random() - 0.5) * 2.0,
             y: player.y + 0.5 + Math.random() * 1.6,
-            z: PLAYER_Z + Math.random() * 2.2,
+            z: PLAYER_Z - 0.15,
             vx: (Math.random() - 0.5) * 1.5,
             vy: 1.5 + Math.random() * 2,
             vz: -4,
@@ -1911,7 +1901,6 @@
           });
         }
 
-        // Update OHE masts
         for (let i = 0; i < masts.length; i++) {
           masts[i].z -= moveZ;
           if (masts[i].z < 2) {
@@ -1919,7 +1908,6 @@
           }
         }
 
-        // Update Station Boards
         nextStationSpawnDist -= moveZ;
         if (nextStationSpawnDist <= 0) {
           stationBoards.push({
@@ -1935,14 +1923,12 @@
           if (stationBoards[i].z < 2) stationBoards.splice(i, 1);
         }
 
-        // Spawn upcoming obstacle waves with generous spacing (2.25s+ reaction window)
         distUntilNextWave -= moveZ;
         if (distUntilNextWave <= 0) {
           spawnWave(MAX_Z);
           distUntilNextWave = Math.max(68, worldSpeed * 2.25);
         }
 
-        // Player Hitbox
         const pMinX = player.x - 0.78;
         const pMaxX = player.x + 0.78;
         const pMinY = player.y;
@@ -1950,7 +1936,6 @@
         const pMinZ = PLAYER_Z + 0.15;
         const pMaxZ = PLAYER_Z + PLAYER_LEN - 0.25;
 
-        // Update Obstacles & Check Collisions
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const ob = obstacles[i];
           const obMove = ob.type === "train" ? moveZ + ob.speedExtra * dt : moveZ;
@@ -2010,7 +1995,7 @@
                 shakeMag = 9;
                 shockwaveRadius = 20;
                 shockwaveAlpha = 0.95;
-                spawnBurst(ob.x, 1.4, ob.z + 0.5, 28, "#22d3ee", "#ffffff", 11);
+                spawnBurst(ob.x, 1.4, PLAYER_Z - 0.2, 28, "#22d3ee", "#ffffff", 11);
               } else {
                 triggerGameOver();
                 return;
@@ -2019,7 +2004,6 @@
           }
         }
 
-        // Update Coins & Magnet Attraction
         const magnetActive = player.magnetTimer > 0;
         for (let i = coins.length - 1; i >= 0; i--) {
           const c = coins[i];
@@ -2046,7 +2030,7 @@
             runCoins++;
             score += 25 * mult;
             sound.playCoin();
-            spawnBurst(c.x, c.y, c.z, 9, "#fde047", "#f59e0b", 5.5);
+            spawnBurst(c.x, c.y, PLAYER_Z - 0.15, 9, "#fde047", "#f59e0b", 5.5);
             coins.splice(i, 1);
             continue;
           }
@@ -2054,7 +2038,6 @@
           if (c.z < 1.5) coins.splice(i, 1);
         }
 
-        // Update Power-Ups
         for (let i = powerups.length - 1; i >= 0; i--) {
           const pu = powerups[i];
           pu.z -= moveZ;
@@ -2066,13 +2049,13 @@
             sound.playPowerUp();
             if (pu.type === "shield") {
               player.shield = true;
-              spawnBurst(pu.x, pu.y, pu.z, 20, "#22d3ee", "#a5f3fc", 7);
+              spawnBurst(pu.x, pu.y, PLAYER_Z - 0.15, 20, "#22d3ee", "#a5f3fc", 7);
             } else if (pu.type === "magnet") {
               player.magnetTimer = 8.0;
-              spawnBurst(pu.x, pu.y, pu.z, 20, "#f472b6", "#fbcfe8", 7);
+              spawnBurst(pu.x, pu.y, PLAYER_Z - 0.15, 20, "#f472b6", "#fbcfe8", 7);
             } else if (pu.type === "star") {
               player.starTimer = 10.0;
-              spawnBurst(pu.x, pu.y, pu.z, 20, "#fde047", "#fb923c", 7);
+              spawnBurst(pu.x, pu.y, PLAYER_Z - 0.15, 20, "#fde047", "#fb923c", 7);
             }
             powerups.splice(i, 1);
             continue;
@@ -2111,6 +2094,7 @@
        * ========================================================================= */
       function render() {
         ctx.save();
+        ctx.globalAlpha = 1.0;
 
         if (shakeTime > 0) {
           const mag = shakeMag * (shakeTime / 0.45);
@@ -2120,7 +2104,12 @@
         drawSkyAndHorizon();
         drawTrackEnvironment();
         drawOHEWiresBack();
+        drawPlayerGroundFX();
 
+        // Strict back-to-front Z-order sorting:
+        // Player train uses sortZ = PLAYER_Z - 0.05 so ALL tracks, sleepers,
+        // distant items, coins, powerups, and approaching obstacles (z >= PLAYER_Z)
+        // are guaranteed to render BEFORE the solid opaque Vande Bharat train.
         const drawList = [];
 
         for (let i = 0; i < stationBoards.length; i++) {
@@ -2148,7 +2137,7 @@
           drawList.push({ sortZ: ob.z, fn: () => drawObstacle(ob) });
         }
 
-        drawList.push({ sortZ: PLAYER_Z + 1.4, fn: () => drawPlayerTrain() });
+        drawList.push({ sortZ: PLAYER_Z - 0.05, fn: () => drawPlayerTrain() });
 
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
@@ -2422,12 +2411,12 @@
         }
       }
 
-      function drawPlayerTrain() {
-        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) return;
-
+      /* ---------- Ground Shadow & Volumetric Headlight Cones (Rendered onto Track Surface) ---------- */
+      function drawPlayerGroundFX() {
         const baseZ = PLAYER_Z;
         const noseZ = PLAYER_Z + PLAYER_LEN;
 
+        // Dynamic Ground Shadow (scales with jump height)
         const shadowScale = Math.max(0.42, 1 - player.y * 0.15);
         const shadowAlpha = Math.max(0.18, 0.62 - player.y * 0.12);
         const shRear = project(player.x, 0.02, baseZ + 0.2);
@@ -2442,6 +2431,7 @@
         ctx.fill();
         ctx.restore();
 
+        // Volumetric Twin LED Headlight Cones projecting onto the rails ahead
         const headY = player.y + 0.72 * player.squashY;
         const leftHead = project(player.x - 0.56, headY, noseZ);
         const rightHead = project(player.x + 0.56, headY, noseZ);
@@ -2463,6 +2453,14 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+
+      /* ---------- Player Vande Bharat Express (100% Solid & Opaque) ---------- */
+      function drawPlayerTrain() {
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) return;
+
+        const baseZ = PLAYER_Z;
+        const noseZ = PLAYER_Z + PLAYER_LEN;
 
         const pRear = project(player.x, player.y, baseZ);
         const pFront = project(player.x, player.y, noseZ);
@@ -2476,6 +2474,7 @@
         const pivotY = pRear.y;
 
         ctx.save();
+        ctx.globalAlpha = 1.0;
         ctx.translate(pivotX, pivotY);
         ctx.rotate(player.bankAngle);
         ctx.translate(-pivotX, -pivotY);
@@ -2492,6 +2491,19 @@
         const fTop = pFront.y - noseTopH * sF;
         const fBot = pFront.y - 0.18 * sF;
 
+        // 1. Solid 100% Opaque Core Coach Hull (prevents any seam or gap bleed-through)
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(rL, rBot);
+        ctx.lineTo(rL, rTop + 0.35 * sR);
+        ctx.lineTo(rL + 0.16 * sR, rTop);
+        ctx.lineTo(rR - 0.16 * sR, rTop);
+        ctx.lineTo(rR, rTop + 0.35 * sR);
+        ctx.lineTo(rR, rBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Solid Left & Right Side Panels
         ctx.fillStyle = "#cbd5e1";
         ctx.beginPath();
         ctx.moveTo(rL, rBot);
@@ -2510,6 +2522,7 @@
         ctx.closePath();
         ctx.fill();
 
+        // Solid Royal-blue & Saffron side stripes
         const stripeR1 = rBot - 0.55 * player.squashY * sR;
         const stripeF1 = fBot - 0.26 * player.squashY * sF;
         ctx.fillStyle = "#1d4ed8";
@@ -2529,8 +2542,18 @@
         ctx.closePath();
         ctx.fill();
 
+        // 3. Solid Full-Height White Coach Body Face (eliminates any center gap)
+        const bodyGrad = ctx.createLinearGradient(0, rTop + 0.3 * sR, 0, rBot);
+        bodyGrad.addColorStop(0, "#f8fafc");
+        bodyGrad.addColorStop(0.55, "#e2e8f0");
+        bodyGrad.addColorStop(1, "#cbd5e1");
+        ctx.fillStyle = bodyGrad;
+        roundRectPath(ctx, rL, rTop + 0.28 * sR, halfW * 2 * sR, rBot - (rTop + 0.28 * sR), 6);
+        ctx.fill();
+
+        // 4. Solid Aerodynamic White Roof & Sloped Nose Hood
         const roofGrad = ctx.createLinearGradient(0, rTop, 0, fBot);
-        roofGrad.addColorStop(0, "#f8fafc");
+        roofGrad.addColorStop(0, "#ffffff");
         roofGrad.addColorStop(0.55, "#e2e8f0");
         roofGrad.addColorStop(1, "#cbd5e1");
         ctx.fillStyle = roofGrad;
@@ -2544,6 +2567,7 @@
         ctx.closePath();
         ctx.fill();
 
+        // 5. Solid Rooftop AC Units & Diamond Pantograph
         const acY = rTop + 0.14 * sR;
         ctx.fillStyle = "#64748b";
         roundRectPath(ctx, pRear.x - 0.42 * sR, acY, 0.84 * sR, 0.18 * sR, 3);
@@ -2564,6 +2588,7 @@
         ctx.lineTo(pRear.x + 0.46 * sR, pantoTopY);
         ctx.stroke();
 
+        // 6. Solid Vande Bharat Royal-Blue & Saffron Aerodynamic Nose Stripes
         const midY = rTop + (fBot - rTop) * 0.52;
         const noseTipY = fBot;
         ctx.fillStyle = "#1e40af";
@@ -2588,6 +2613,7 @@
         ctx.closePath();
         ctx.fill();
 
+        // 7. Solid Opaque Dark Tinted Cockpit Windshield (zero rgba transparency)
         const wsTop = rTop + 0.26 * player.squashY * sR;
         const wsBot = rTop + 0.78 * player.squashY * sR;
         const wsGrad = ctx.createLinearGradient(0, wsTop, 0, wsBot);
@@ -2604,7 +2630,8 @@
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = "rgba(186, 230, 253, 0.22)";
+        // Solid opaque tinted glass specular highlight slash
+        ctx.fillStyle = "#294466";
         ctx.beginPath();
         ctx.moveTo(pRear.x - 0.5 * sR, wsTop + 0.06 * sR);
         ctx.lineTo(pRear.x - 0.18 * sR, wsTop + 0.06 * sR);
@@ -2613,27 +2640,33 @@
         ctx.closePath();
         ctx.fill();
 
-        const tailGrad = ctx.createLinearGradient(0, rTop + 0.35 * sR, 0, rBot);
+        // 8. Solid Lower Cowling & Tricolor Stripe
+        const tailGrad = ctx.createLinearGradient(0, rBot - 0.92 * player.squashY * sR, 0, rBot);
         tailGrad.addColorStop(0, "#f1f5f9");
-        tailGrad.addColorStop(0.55, "#cbd5e1");
+        tailGrad.addColorStop(0.45, "#cbd5e1");
         tailGrad.addColorStop(1, "#1e3a8a");
         ctx.fillStyle = tailGrad;
-        roundRectPath(ctx, rL + 0.04 * sR, rBot - 0.85 * player.squashY * sR, (halfW * 2 - 0.08) * sR, 0.82 * player.squashY * sR, 6);
+        roundRectPath(ctx, rL + 0.02 * sR, rBot - 0.92 * player.squashY * sR, (halfW * 2 - 0.04) * sR, 0.90 * player.squashY * sR, 6);
         ctx.fill();
 
+        // Royal Blue & Saffron Waist Bands on Rear/Lower Body
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(rL + 0.04 * sR, rBot - 0.54 * player.squashY * sR, (halfW * 2 - 0.08) * sR, 0.14 * player.squashY * sR);
         ctx.fillStyle = "#ff9933";
-        ctx.fillRect(rL + 0.06 * sR, rBot - 0.42 * player.squashY * sR, (halfW * 2 - 0.12) * sR, 0.11 * player.squashY * sR);
+        ctx.fillRect(rL + 0.04 * sR, rBot - 0.40 * player.squashY * sR, (halfW * 2 - 0.08) * sR, 0.11 * player.squashY * sR);
 
+        // Twin Glowing Tail / Marker Lamps
         ctx.fillStyle = "#ef4444";
         ctx.shadowColor = "#ef4444";
         ctx.shadowBlur = 10;
-        const tlY = rBot - 0.62 * player.squashY * sR;
+        const tlY = rBot - 0.72 * player.squashY * sR;
         ctx.beginPath();
         ctx.arc(rL + 0.25 * sR, tlY, Math.max(2.5, 0.08 * sR), 0, Math.PI * 2);
         ctx.arc(rR - 0.25 * sR, tlY, Math.max(2.5, 0.08 * sR), 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
+        // Twin Glowing LED Headlights on the Sloped Nose Tip
         const hlY = fBot - 0.16 * player.squashY * sF;
         ctx.fillStyle = "#fef9c3";
         ctx.shadowColor = "#fde047";
@@ -2644,14 +2677,16 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
+        // Active 2x Star Golden Aura Outline
         if (player.starTimer > 0) {
-          ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+          ctx.strokeStyle = "#facc15";
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.ellipse(pRear.x, pRear.y - bodyH * 0.45 * sR, halfW * 1.28 * sR, bodyH * 0.7 * sR, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
+        // Active Shield Translucent Glowing Cyan Energy Dome around the solid train
         if (player.shield) {
           const pulse = 0.85 + 0.15 * Math.sin(globalTime * 7);
           const domeCX = pRear.x;
