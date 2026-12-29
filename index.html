@@ -1,0 +1,3179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b24" />
+  <title>Indian Express Runner — Vande Bharat 3D</title>
+  <style>
+    :root {
+      --bg-deep: #070b24;
+      --saffron: #ff9933;
+      --gold: #facc15;
+      --india-green: #138808;
+      --royal-blue: #1d4ed8;
+      --cyan: #22d3ee;
+      --glass-bg: rgba(10, 15, 42, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: calc(10px + var(--safe-left));
+      right: calc(10px + var(--safe-right));
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(8, 12, 34, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .hud-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .hud-coin-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #451a03;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+    }
+
+    .hud-mult-tag {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #f97316);
+      color: #1e1b4b;
+      font-size: 11px;
+      font-weight: 900;
+      display: none;
+      animation: pulseBadge 0.8s infinite alternate;
+    }
+
+    .hud-mult-tag.active {
+      display: inline-block;
+    }
+
+    .hud-speed-fast {
+      color: #fb923c !important;
+      text-shadow: 0 0 10px rgba(251, 146, 60, 0.7);
+    }
+
+    .hud-speed-hyper {
+      color: #f43f5e !important;
+      text-shadow: 0 0 12px rgba(244, 63, 94, 0.8);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(10, 15, 42, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.91);
+    }
+
+    .icon-btn:hover {
+      background: rgba(30, 41, 88, 0.85);
+    }
+
+    /* Power-up Bars */
+    .hud-powerups {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pu-badge {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      background: rgba(8, 12, 34, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pu-badge.active {
+      display: inline-flex;
+    }
+
+    .pu-badge.shield {
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #67e8f9;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+    }
+
+    .pu-badge.magnet {
+      border-color: rgba(244, 114, 182, 0.65);
+      color: #f9a8d4;
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.25);
+    }
+
+    .pu-badge.star {
+      border-color: rgba(250, 204, 21, 0.7);
+      color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+    }
+
+    .pu-bar-wrap {
+      width: 46px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .pu-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .pu-badge.magnet .pu-bar-fill { background: linear-gradient(90deg, #ec4899, #f472b6); }
+    .pu-badge.star .pu-bar-fill { background: linear-gradient(90deg, #f59e0b, #fde047); }
+
+    /* Mobile Touch Controls */
+    #touchControls {
+      position: fixed;
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
+      bottom: calc(16px + var(--safe-bottom));
+      z-index: 25;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    #touchControls.visible {
+      display: flex;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 56, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
+    }
+
+    .touch-btn:active,
+    .touch-btn.pressed {
+      transform: scale(0.88);
+      background: rgba(255, 153, 51, 0.38);
+      border-color: rgba(255, 200, 100, 0.85);
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: radial-gradient(circle at center, rgba(7, 11, 36, 0.35), rgba(4, 6, 20, 0.72));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 26px 24px 24px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(16, 24, 64, 0.86), rgba(9, 13, 38, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      text-align: center;
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .overlay.active .card {
+      transform: translateY(0) scale(1);
+    }
+
+    .tricolor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+
+    .tricolor-strip {
+      width: 24px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #ff9933 0% 33%, #ffffff 33% 66%, #138808 66% 100%);
+      box-shadow: 0 0 8px rgba(255, 153, 51, 0.4);
+    }
+
+    .game-title {
+      margin: 0 0 6px;
+      font-size: clamp(27px, 5.8vw, 36px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #fde68a 48%, #fb923c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(249, 115, 22, 0.25));
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .best-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 14px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      color: #fde047;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .ctrl-box {
+      padding: 10px 11px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .ctrl-box strong {
+      display: block;
+      color: #f8fafc;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #ff9933 0%, #f97316 45%, #eab308 100%);
+      color: #111827;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(249, 115, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(249, 115, 22, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .derailed-title {
+      margin: 0 0 6px;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #fda4af, #f43f5e, #fb923c);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .new-best-pill {
+      display: none;
+      margin: 0 auto 12px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e1b4b;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.55);
+      animation: pulseBadge 0.75s infinite alternate;
+    }
+
+    .new-best-pill.show {
+      display: inline-block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 20px;
+    }
+
+    .stat-card {
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-card .s-lbl {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-card .s-val {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pu-legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .pu-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    @keyframes pulseBadge {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    @media (max-width: 480px) {
+      .hud-pill {
+        padding: 5px 9px;
+        gap: 5px;
+      }
+      .hud-label { display: none; }
+      .hud-value { font-size: 13.5px; }
+      .icon-btn { width: 36px; height: 36px; font-size: 15px; }
+      .touch-btn { width: 54px; height: 54px; font-size: 18px; }
+      .card { padding: 20px 18px; }
+    }
+
+    @media (max-height: 460px) and (orientation: landscape) {
+      .card {
+        max-width: 520px;
+        padding: 14px 18px;
+      }
+      .controls-grid, .pu-legend {
+        margin-bottom: 10px;
+      }
+      .subtitle {
+        margin-bottom: 10px;
+      }
+      .touch-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-top-row">
+      <div class="hud-stats">
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hudScore">0</span>
+          <span class="hud-mult-tag" id="hudMultTag">2x</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-coin-icon">₹</span>
+          <span class="hud-value" id="hudCoins">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Speed</span>
+          <span class="hud-value" id="hudSpeed">80 km/h</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnMute" aria-label="Toggle Sound" title="Mute / Unmute (M)">🔊</button>
+        <button class="icon-btn" id="btnPause" aria-label="Pause Game" title="Pause (P)">⏸</button>
+      </div>
+    </div>
+
+    <div class="hud-powerups">
+      <div class="pu-badge shield" id="puShieldBadge">
+        <span>🛡 SHIELD READY</span>
+      </div>
+      <div class="pu-badge magnet" id="puMagnetBadge">
+        <span>🧲 MAGNET</span>
+        <div class="pu-bar-wrap"><div class="pu-bar-fill" id="puMagnetFill"></div></div>
+      </div>
+      <div class="pu-badge star" id="puStarBadge">
+        <span>⭐ 2X SCORE</span>
+        <div class="pu-bar-wrap"><div class="pu-bar-fill" id="puStarFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- On-Screen Touch Buttons -->
+  <div id="touchControls">
+    <div class="touch-cluster">
+      <button class="touch-btn" id="tLeft" aria-label="Switch Left">◀</button>
+      <button class="touch-btn" id="tRight" aria-label="Switch Right">▶</button>
+    </div>
+    <div class="touch-cluster">
+      <button class="touch-btn" id="tDown" aria-label="Slide / Fast Fall">▼</button>
+      <button class="touch-btn" id="tUp" aria-label="Jump">▲</button>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="overlay active" id="startOverlay">
+    <div class="card">
+      <div class="tricolor-badge">
+        <span class="tricolor-strip"></span>
+        <span>VANDE BHARAT EXPRESS</span>
+      </div>
+      <h1 class="game-title">INDIAN EXPRESS RUNNER</h1>
+      <p class="subtitle">Pilot the aerodynamic Vande Bharat Express across golden twilight tracks. Dodge express trains, leap barricades, and duck under signal gantries!</p>
+      <div class="best-banner">🏆 BEST SCORE: <span id="startBest">0</span></div>
+
+      <div class="controls-grid">
+        <div class="ctrl-box">
+          <strong>⌨️ Desktop</strong>
+          ← → / A D : Switch Lanes<br />
+          ↑ / W / Space : Jump<br />
+          ↓ / S : Slide / Fast-Fall
+        </div>
+        <div class="ctrl-box">
+          <strong>📱 Mobile / Touch</strong>
+          Swipe anywhere in 4 directions or use bottom thumb buttons ◀ ▶ ▼ ▲
+        </div>
+      </div>
+
+      <div class="pu-legend">
+        <span>🛡 Absorbs 1 Crash</span>
+        <span>🧲 Coin Magnet (8s)</span>
+        <span>⭐ 2x Score (10s)</span>
+      </div>
+
+      <button class="primary-btn" id="btnPlay">PLAY</button>
+    </div>
+  </div>
+
+  <!-- Pause Screen -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="card">
+      <div class="tricolor-badge">
+        <span class="tricolor-strip"></span>
+        <span>EMERGENCY BRAKE</span>
+      </div>
+      <h2 class="game-title" style="margin-bottom: 10px;">PAUSED</h2>
+      <p class="subtitle">Take a breather at the signal. Ready to resume full throttle?</p>
+      <button class="primary-btn" id="btnResume">RESUME</button>
+      <button class="secondary-btn" id="btnRestartPause">RESTART RUN</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="card">
+      <h2 class="derailed-title">DERAILED!</h2>
+      <div class="new-best-pill" id="newBestPill">★ NEW HIGH SCORE ★</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="s-lbl">Final Score</div>
+          <div class="s-val" id="goScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-lbl">Best Score</div>
+          <div class="s-val" id="goBest" style="color:#fde047;">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-lbl">Rupees Collected</div>
+          <div class="s-val" id="goCoins" style="color:#fbbf24;">₹ 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-lbl">Top Speed</div>
+          <div class="s-val" id="goSpeed" style="color:#fb923c;">80 km/h</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="btnPlayAgain">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+       * 1. CONSTANTS & CONFIG
+       * ========================================================================= */
+      const STORAGE_BEST_KEY = "indian_express_runner_best_v1";
+      const STORAGE_MUTE_KEY = "indian_express_runner_mute_v1";
+
+      const LANE_WIDTH = 2.6;
+      const LANE_X = [-LANE_WIDTH, 0, LANE_WIDTH];
+      const PLAYER_Z = 6.0;
+      const PLAYER_LEN = 2.9;
+      const MAX_Z = 175;
+      const CAM_HEIGHT = 6.2;
+
+      const STATIONS = [
+        "AGRA CANTT",
+        "NEW DELHI",
+        "MATHURA JN",
+        "JAIPUR JN",
+        "MUMBAI CSMT",
+        "VARANASI JN",
+        "HOWRAH JN"
+      ];
+
+      const STATE = {
+        START: "start",
+        PLAYING: "playing",
+        PAUSED: "paused",
+        GAMEOVER: "gameover"
+      };
+
+      /* =========================================================================
+       * 2. DOM ELEMENTS & CANVAS SETUP
+       * ========================================================================= */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const hudEl = document.getElementById("hud");
+      const hudScoreEl = document.getElementById("hudScore");
+      const hudMultTag = document.getElementById("hudMultTag");
+      const hudCoinsEl = document.getElementById("hudCoins");
+      const hudSpeedEl = document.getElementById("hudSpeed");
+      const btnMute = document.getElementById("btnMute");
+      const btnPause = document.getElementById("btnPause");
+
+      const puShieldBadge = document.getElementById("puShieldBadge");
+      const puMagnetBadge = document.getElementById("puMagnetBadge");
+      const puMagnetFill = document.getElementById("puMagnetFill");
+      const puStarBadge = document.getElementById("puStarBadge");
+      const puStarFill = document.getElementById("puStarFill");
+
+      const touchControlsEl = document.getElementById("touchControls");
+      const startOverlay = document.getElementById("startOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+
+      const startBestEl = document.getElementById("startBest");
+      const goScoreEl = document.getElementById("goScore");
+      const goBestEl = document.getElementById("goBest");
+      const goCoinsEl = document.getElementById("goCoins");
+      const goSpeedEl = document.getElementById("goSpeed");
+      const newBestPill = document.getElementById("newBestPill");
+
+      let W = 1280;
+      let H = 720;
+      let DPR = 1;
+      let HORIZON_Y = 240;
+      let FOCAL_LEN = 320;
+      let Z_BOTTOM = 3.5;
+
+      function resizeCanvas() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        const isPortrait = H > W;
+        HORIZON_Y = H * (isPortrait ? 0.35 : 0.32);
+
+        // Compute scale at PLAYER_Z so 3 lanes fit horizontally AND vertically across any aspect ratio
+        const targetTrackScreenW = W * (isPortrait ? 0.84 : 0.48);
+        const maxScaleByWidth = targetTrackScreenW / (LANE_WIDTH * 3.1);
+        const maxScaleByHeight = (H * (isPortrait ? 0.33 : 0.52)) / CAM_HEIGHT;
+        const playerScale = Math.max(24, Math.min(maxScaleByWidth, maxScaleByHeight));
+
+        FOCAL_LEN = playerScale * PLAYER_Z;
+        Z_BOTTOM = Math.max(1.8, (CAM_HEIGHT * FOCAL_LEN) / (H - HORIZON_Y));
+
+        buildSkylineCache();
+      }
+
+      /* =========================================================================
+       * 3. PROCEDURAL WEB AUDIO ENGINE (ZERO EXTERNAL FILES)
+       * ========================================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.noiseBuf = null;
+          this.muted = localStorage.getItem(STORAGE_MUTE_KEY) === "1";
+          this.coinStreak = 0;
+          this.lastCoinTime = 0;
+          this.updateMuteUI();
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : 0.7;
+            this.master.connect(this.ctx.destination);
+            this.noiseBuf = this.createNoiseBuffer();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        createNoiseBuffer() {
+          const sr = this.ctx.sampleRate;
+          const len = sr * 1.5;
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buf;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          localStorage.setItem(STORAGE_MUTE_KEY, this.muted ? "1" : "0");
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(this.muted ? 0 : 0.7, this.ctx.currentTime, 0.02);
+          }
+          this.updateMuteUI();
+        }
+
+        updateMuteUI() {
+          btnMute.textContent = this.muted ? "🔇" : "🔊";
+        }
+
+        canPlay() {
+          return this.ctx && this.master && !this.muted && this.ctx.state === "running";
+        }
+
+        playWhoosh(dir = 0) {
+          this.init();
+          if (!this.canPlay() || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.Q.value = 2.2;
+          filter.frequency.setValueAtTime(dir >= 0 ? 450 : 750, t);
+          filter.frequency.exponentialRampToValueAtTime(dir >= 0 ? 1250 : 320, t + 0.14);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.22, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.master);
+          src.start(t);
+          src.stop(t + 0.17);
+        }
+
+        playJump() {
+          this.init();
+          if (!this.canPlay()) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(190, t);
+          osc.frequency.exponentialRampToValueAtTime(480, t + 0.15);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.19);
+          this.playWhoosh(1);
+        }
+
+        playSlide() {
+          this.init();
+          if (!this.canPlay() || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1400, t);
+          filter.frequency.exponentialRampToValueAtTime(220, t + 0.22);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.24, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.master);
+          src.start(t);
+          src.stop(t + 0.25);
+        }
+
+        playCoin() {
+          this.init();
+          if (!this.canPlay()) return;
+          const now = performance.now();
+          if (now - this.lastCoinTime < 450) {
+            this.coinStreak = Math.min(this.coinStreak + 1, 8);
+          } else {
+            this.coinStreak = 0;
+          }
+          this.lastCoinTime = now;
+
+          const pitchShift = Math.pow(1.035, this.coinStreak);
+          const t = this.ctx.currentTime;
+          const freqs = [987.77 * pitchShift, 1318.51 * pitchShift]; // B5 -> E6
+
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            const start = t + idx * 0.048;
+            osc.frequency.setValueAtTime(f, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.16, start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(start);
+            osc.stop(start + 0.17);
+          });
+        }
+
+        playPowerUp() {
+          this.init();
+          if (!this.canPlay()) return;
+          const t = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            const start = t + i * 0.06;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.18, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(start);
+            osc.stop(start + 0.26);
+          });
+        }
+
+        playHorn() {
+          this.init();
+          if (!this.canPlay()) return;
+          const t = this.ctx.currentTime;
+          // Authentic Indian Railways dual-tone air horn (F#4 + A4/Bb4 industrial chord)
+          const hornFreqs = [311.13, 392.0];
+          const masterHorn = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1450, t);
+
+          masterHorn.gain.setValueAtTime(0.001, t);
+          masterHorn.gain.linearRampToValueAtTime(0.14, t + 0.06);
+          masterHorn.gain.setValueAtTime(0.14, t + 0.28);
+          masterHorn.gain.exponentialRampToValueAtTime(0.001, t + 0.56);
+
+          filter.connect(masterHorn);
+          masterHorn.connect(this.master);
+
+          hornFreqs.forEach((f) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(f * 1.02, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + 0.54); // subtle Doppler drop
+            osc.connect(filter);
+            osc.start(t);
+            osc.stop(t + 0.58);
+          });
+        }
+
+        playShieldBreak() {
+          this.init();
+          if (!this.canPlay() || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+
+          // Glassy shatter burst
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.setValueAtTime(1800, t);
+          const g1 = this.ctx.createGain();
+          g1.gain.setValueAtTime(0.35, t);
+          g1.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          src.connect(hp);
+          hp.connect(g1);
+          g1.connect(this.master);
+          src.start(t);
+          src.stop(t + 0.36);
+
+          // Resonant energy drop
+          const osc = this.ctx.createOscillator();
+          const g2 = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(680, t);
+          osc.frequency.exponentialRampToValueAtTime(110, t + 0.32);
+          g2.gain.setValueAtTime(0.28, t);
+          g2.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          osc.connect(g2);
+          g2.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.35);
+        }
+
+        playCrash() {
+          this.init();
+          if (!this.canPlay() || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+
+          // Heavy sub impact
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = "sawtooth";
+          sub.frequency.setValueAtTime(135, t);
+          sub.frequency.exponentialRampToValueAtTime(32, t + 0.55);
+          subG.gain.setValueAtTime(0.45, t);
+          subG.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+          sub.connect(subG);
+          subG.connect(this.master);
+          sub.start(t);
+          sub.stop(t + 0.6);
+
+          // Metallic derailment crunch
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(850, t);
+          bp.Q.value = 0.8;
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.48, t);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+          src.connect(bp);
+          bp.connect(ng);
+          ng.connect(this.master);
+          src.start(t);
+          src.stop(t + 0.68);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =========================================================================
+       * 4. GAME STATE & WORLD OBJECTS
+       * ========================================================================= */
+      let gameState = STATE.START;
+      let bestScore = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || "0", 10) || 0;
+      startBestEl.textContent = bestScore.toLocaleString();
+
+      let score = 0;
+      let runCoins = 0;
+      let speedKmh = 80;
+      let topSpeedKmh = 80;
+      let distanceTraveled = 0;
+      let trackScroll = 0;
+      let globalTime = 0;
+      let gameOverTimestamp = 0;
+
+      // Camera & VFX state
+      let camX = 0;
+      let shakeTime = 0;
+      let shakeMag = 0;
+      let impactFlash = 0;
+      let shockwaveRadius = 0;
+      let shockwaveAlpha = 0;
+
+      // Player state
+      const player = {
+        lane: 1,
+        targetLane: 1,
+        x: 0,
+        y: 0,
+        vy: 0,
+        isJumping: false,
+        isSliding: false,
+        slideTimer: 0,
+        bankAngle: 0,
+        squashX: 1,
+        squashY: 1,
+        invulnTimer: 0,
+        shield: false,
+        magnetTimer: 0,
+        starTimer: 0
+      };
+
+      // World arrays
+      let obstacles = [];
+      let coins = [];
+      let powerups = [];
+      let masts = [];
+      let stationBoards = [];
+      let particles = [];
+      let speedLines = [];
+      let stars = [];
+
+      let nextSpawnZ = 55;
+      let nextStationIdx = 0;
+      let nextStationSpawnDist = 20;
+      let lastHornTime = 0;
+
+      // Skyline offscreen cache
+      let skylineCanvas = null;
+
+      function initStars() {
+        stars = [];
+        for (let i = 0; i < 55; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.55,
+            r: 0.7 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 1.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      function initSpeedLines() {
+        speedLines = [];
+        for (let i = 0; i < 24; i++) {
+          speedLines.push({
+            side: i % 2 === 0 ? -1 : 1,
+            yRatio: 0.12 + Math.random() * 0.78,
+            len: 40 + Math.random() * 90,
+            offset: Math.random(),
+            speed: 1.8 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function buildSkylineCache() {
+        const sw = Math.max(800, Math.ceil(W * 1.4));
+        const sh = 140;
+        skylineCanvas = document.createElement("canvas");
+        skylineCanvas.width = sw;
+        skylineCanvas.height = sh;
+        const sctx = skylineCanvas.getContext("2d");
+
+        sctx.clearRect(0, 0, sw, sh);
+        sctx.fillStyle = "#0b0e29";
+
+        // Distant city blocks, water tanks, and iconic domes
+        let bx = 0;
+        let seed = 42;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        };
+
+        while (bx < sw) {
+          const bw = 18 + rand() * 34;
+          const bh = 22 + rand() * 58;
+          sctx.fillRect(bx, sh - bh, bw + 1, bh);
+
+          // Tiny warm lit windows on some buildings
+          if (rand() > 0.45 && bh > 35) {
+            sctx.fillStyle = "rgba(253, 224, 71, 0.25)";
+            for (let wy = sh - bh + 8; wy < sh - 10; wy += 9) {
+              for (let wx = bx + 4; wx < bx + bw - 4; wx += 7) {
+                if (rand() > 0.55) sctx.fillRect(wx, wy, 2.5, 3.5);
+              }
+            }
+            sctx.fillStyle = "#0b0e29";
+          }
+
+          // Occasional temple/mosque dome or clock tower silhouette
+          if (rand() > 0.82) {
+            const cx = bx + bw * 0.5;
+            sctx.beginPath();
+            sctx.arc(cx, sh - bh, bw * 0.36, Math.PI, 0);
+            sctx.fill();
+            sctx.fillRect(cx - 1.5, sh - bh - bw * 0.55, 3, bw * 0.22);
+          }
+          bx += bw - 2;
+        }
+
+        // Howrah-style cantilevered steel bridge silhouette on the right-center horizon
+        const brX = sw * 0.58;
+        const brW = 240;
+        const brBase = sh - 8;
+        sctx.strokeStyle = "#0d1233";
+        sctx.lineWidth = 3;
+        sctx.beginPath();
+        // Arch truss
+        sctx.moveTo(brX, brBase);
+        sctx.lineTo(brX + 40, brBase - 54);
+        sctx.lineTo(brX + 85, brBase - 32);
+        sctx.lineTo(brX + 120, brBase - 60);
+        sctx.lineTo(brX + 155, brBase - 32);
+        sctx.lineTo(brX + 200, brBase - 54);
+        sctx.lineTo(brX + brW, brBase);
+        sctx.stroke();
+
+        sctx.lineWidth = 2;
+        for (let px = brX + 20; px < brX + brW; px += 20) {
+          sctx.beginPath();
+          sctx.moveTo(px, brBase);
+          sctx.lineTo(px, brBase - 38);
+          sctx.stroke();
+        }
+      }
+
+      /* =========================================================================
+       * 5. PROJECTION & DRAWING HELPERS
+       * ========================================================================= */
+      function project(wx, wy, wz) {
+        const z = Math.max(0.4, wz);
+        const s = FOCAL_LEN / z;
+        return {
+          x: W * 0.5 + (wx - camX) * s,
+          y: HORIZON_Y + (CAM_HEIGHT - wy) * s,
+          s
+        };
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.lineTo(x + w - rr, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + rr);
+        c.lineTo(x + w, y + h - rr);
+        c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        c.lineTo(x + rr, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - rr);
+        c.lineTo(x, y + rr);
+        c.quadraticCurveTo(x, y, x + rr, y);
+        c.closePath();
+      }
+
+      function kmhToWorldSpeed(kmh) {
+        return kmh * 0.35; // 80 km/h -> 28 u/s, 200 km/h -> 70 u/s
+      }
+
+      /* =========================================================================
+       * 6. GAME LIFECYCLE & WAVE GENERATION
+       * ========================================================================= */
+      function resetWorld() {
+        score = 0;
+        runCoins = 0;
+        speedKmh = 80;
+        topSpeedKmh = 80;
+        distanceTraveled = 0;
+        trackScroll = 0;
+
+        camX = 0;
+        shakeTime = 0;
+        shakeMag = 0;
+        impactFlash = 0;
+        shockwaveRadius = 0;
+        shockwaveAlpha = 0;
+
+        player.lane = 1;
+        player.targetLane = 1;
+        player.x = LANE_X[1];
+        player.y = 0;
+        player.vy = 0;
+        player.isJumping = false;
+        player.isSliding = false;
+        player.slideTimer = 0;
+        player.bankAngle = 0;
+        player.squashX = 1;
+        player.squashY = 1;
+        player.invulnTimer = 0;
+        player.shield = false;
+        player.magnetTimer = 0;
+        player.starTimer = 0;
+
+        obstacles = [];
+        coins = [];
+        powerups = [];
+        particles = [];
+        stationBoards = [];
+
+        // Populate initial OHE catenary masts down the horizon
+        masts = [];
+        for (let z = 8; z < MAX_Z; z += 22) {
+          masts.push({ z });
+        }
+
+        // Start prominently with AGRA CANTT right ahead on the platform edge!
+        nextStationIdx = 0;
+        stationBoards.push({
+          z: 62,
+          side: -1,
+          name: STATIONS[nextStationIdx++ % STATIONS.length]
+        });
+        nextStationSpawnDist = 85;
+
+        nextSpawnZ = 52;
+        spawnWave(52);
+        spawnWave(94);
+        spawnWave(138);
+        nextSpawnZ = 172;
+
+        updateHUD();
+      }
+
+      function startGame() {
+        sound.init();
+        resetWorld();
+        gameState = STATE.PLAYING;
+        setActiveOverlay(null);
+        hudEl.classList.add("visible");
+        touchControlsEl.classList.add("visible");
+      }
+
+      function pauseGame() {
+        if (gameState !== STATE.PLAYING) return;
+        gameState = STATE.PAUSED;
+        setActiveOverlay(pauseOverlay);
+        touchControlsEl.classList.remove("visible");
+      }
+
+      function resumeGame() {
+        if (gameState !== STATE.PAUSED) return;
+        sound.init();
+        gameState = STATE.PLAYING;
+        setActiveOverlay(null);
+        touchControlsEl.classList.add("visible");
+      }
+
+      function triggerGameOver() {
+        gameState = STATE.GAMEOVER;
+        gameOverTimestamp = performance.now();
+        sound.playCrash();
+
+        shakeTime = 0.45;
+        shakeMag = 16;
+        impactFlash = 0.85;
+
+        // Explosion spark burst at train nose
+        spawnBurst(player.x, player.y + 1.1, PLAYER_Z + 1.2, 42, "#fb7185", "#fde047", 12);
+
+        const finalScore = Math.floor(score);
+        const isNewBest = finalScore > bestScore;
+        if (isNewBest) {
+          bestScore = finalScore;
+          localStorage.setItem(STORAGE_BEST_KEY, String(bestScore));
+          startBestEl.textContent = bestScore.toLocaleString();
+        }
+
+        goScoreEl.textContent = finalScore.toLocaleString();
+        goBestEl.textContent = bestScore.toLocaleString();
+        goCoinsEl.textContent = "₹ " + runCoins.toLocaleString();
+        goSpeedEl.textContent = Math.round(topSpeedKmh) + " km/h";
+        newBestPill.classList.toggle("show", isNewBest && finalScore > 0);
+
+        touchControlsEl.classList.remove("visible");
+        setTimeout(() => {
+          if (gameState === STATE.GAMEOVER) {
+            setActiveOverlay(gameOverOverlay);
+          }
+        }, 420);
+      }
+
+      function setActiveOverlay(target) {
+        [startOverlay, pauseOverlay, gameOverOverlay].forEach((ov) => {
+          ov.classList.toggle("active", ov === target);
+        });
+      }
+
+      /* =========================================================================
+       * 7. FAIR WAVE SPAWNER (ALWAYS GUARANTEES >= 1 CLEAR PATH)
+       * ========================================================================= */
+      function spawnCoinLine(lane, startZ, count, spacing = 3.6, y = 0.65) {
+        for (let i = 0; i < count; i++) {
+          coins.push({
+            lane,
+            x: LANE_X[lane],
+            y,
+            z: startZ + i * spacing,
+            collected: false,
+            magnetized: false
+          });
+        }
+      }
+
+      function spawnCoinJumpArc(lane, centerZ) {
+        const offsets = [-6, -3, 0, 3, 6];
+        const heights = [0.7, 1.85, 2.5, 1.85, 0.7];
+        offsets.forEach((dz, idx) => {
+          coins.push({
+            lane,
+            x: LANE_X[lane],
+            y: heights[idx],
+            z: centerZ + dz,
+            collected: false,
+            magnetized: false
+          });
+        });
+      }
+
+      function spawnPowerUp(lane, z) {
+        const types = ["shield", "magnet", "star"];
+        const type = types[Math.floor(Math.random() * types.length)];
+        powerups.push({
+          lane,
+          x: LANE_X[lane],
+          y: 0.95,
+          z,
+          type,
+          collected: false
+        });
+      }
+
+      function shuffleLanes() {
+        const arr = [0, 1, 2];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function spawnWave(z) {
+        const lanes = shuffleLanes();
+        const roll = Math.random();
+        const difficulty = Math.min(1, (speedKmh - 80) / 130);
+
+        if (roll < 0.30) {
+          // Pattern 1: 1-2 Oncoming Express Trains + guaranteed free lane with coin trail
+          const trainCount = Math.random() < 0.45 + difficulty * 0.35 ? 2 : 1;
+          for (let i = 0; i < trainCount; i++) {
+            const l = lanes[i];
+            const style = Math.random() < 0.5 ? "rajdhani" : "shatabdi";
+            obstacles.push({
+              type: "train",
+              style,
+              lane: l,
+              x: LANE_X[l],
+              z: z + i * 3.5,
+              length: 14,
+              speedExtra: 14 + Math.random() * 10,
+              honked: false,
+              destroyed: false
+            });
+          }
+          const freeLane = lanes[2];
+          spawnCoinLine(freeLane, z - 4, 5, 3.8, 0.65);
+          if (Math.random() < 0.24) {
+            spawnPowerUp(freeLane, z + 16);
+          }
+        } else if (roll < 0.56) {
+          // Pattern 2: Barricade(s) with jump-arc Rupee coins + adjacent hazard
+          const bLane = lanes[0];
+          obstacles.push({
+            type: "barricade",
+            lane: bLane,
+            x: LANE_X[bLane],
+            z,
+            length: 1.0,
+            destroyed: false
+          });
+          spawnCoinJumpArc(bLane, z);
+
+          if (Math.random() < 0.65) {
+            const tLane = lanes[1];
+            obstacles.push({
+              type: "train",
+              style: Math.random() < 0.5 ? "rajdhani" : "shatabdi",
+              lane: tLane,
+              x: LANE_X[tLane],
+              z: z + 2,
+              length: 14,
+              speedExtra: 15,
+              honked: false,
+              destroyed: false
+            });
+          }
+          if (Math.random() < 0.22) {
+            spawnPowerUp(lanes[2], z + 4);
+          } else {
+            spawnCoinLine(lanes[2], z - 2, 4, 3.6, 0.65);
+          }
+        } else if (roll < 0.80) {
+          // Pattern 3: Overhead SIGNAL Gantry (slide under!) + barricade/train in others
+          const gLane = lanes[0];
+          obstacles.push({
+            type: "gantry",
+            lane: gLane,
+            x: LANE_X[gLane],
+            z,
+            length: 1.2,
+            destroyed: false
+          });
+          spawnCoinLine(gLane, z - 5, 4, 3.5, 0.55);
+
+          // Second lane gets either a barricade or another gantry
+          const secondLane = lanes[1];
+          if (Math.random() < 0.6) {
+            obstacles.push({
+              type: "barricade",
+              lane: secondLane,
+              x: LANE_X[secondLane],
+              z: z + 1,
+              length: 1.0,
+              destroyed: false
+            });
+          } else {
+            obstacles.push({
+              type: "gantry",
+              lane: secondLane,
+              x: LANE_X[secondLane],
+              z: z + 1,
+              length: 1.2,
+              destroyed: false
+            });
+          }
+          if (Math.random() < 0.25) {
+            spawnPowerUp(lanes[2], z + 2);
+          }
+        } else {
+          // Pattern 4: Full-track tactical challenge (2 barricades + 1 gantry -> every lane requires Jump or Slide!)
+          obstacles.push({
+            type: "barricade",
+            lane: lanes[0],
+            x: LANE_X[lanes[0]],
+            z,
+            length: 1.0,
+            destroyed: false
+          });
+          obstacles.push({
+            type: "gantry",
+            lane: lanes[1],
+            x: LANE_X[lanes[1]],
+            z,
+            length: 1.2,
+            destroyed: false
+          });
+          if (Math.random() < 0.65) {
+            obstacles.push({
+              type: "barricade",
+              lane: lanes[2],
+              x: LANE_X[lanes[2]],
+              z,
+              length: 1.0,
+              destroyed: false
+            });
+            spawnCoinJumpArc(lanes[2], z);
+          } else {
+            spawnCoinLine(lanes[2], z - 4, 5, 3.6, 0.65);
+          }
+        }
+      }
+
+      /* =========================================================================
+       * 8. PLAYER INPUTS (KEYBOARD + SWIPE + ON-SCREEN BUTTONS)
+       * ========================================================================= */
+      function moveLeft() {
+        if (gameState !== STATE.PLAYING) return;
+        if (player.targetLane > 0) {
+          player.targetLane--;
+          player.bankAngle = -0.24;
+          sound.playWhoosh(-1);
+        }
+      }
+
+      function moveRight() {
+        if (gameState !== STATE.PLAYING) return;
+        if (player.targetLane < 2) {
+          player.targetLane++;
+          player.bankAngle = 0.24;
+          sound.playWhoosh(1);
+        }
+      }
+
+      function triggerJump() {
+        if (gameState !== STATE.PLAYING) return;
+        if (!player.isJumping && player.y <= 0.05) {
+          player.isJumping = true;
+          player.isSliding = false;
+          player.slideTimer = 0;
+          player.vy = 16.5;
+          player.squashX = 0.84;
+          player.squashY = 1.22;
+          sound.playJump();
+        }
+      }
+
+      function triggerSlide() {
+        if (gameState !== STATE.PLAYING) return;
+        if (player.isJumping && player.y > 0.05) {
+          // Snappy fast-fall cancel!
+          player.vy = Math.min(player.vy, -24);
+          player.isSliding = true;
+          player.slideTimer = 0.58;
+          sound.playSlide();
+        } else if (!player.isSliding) {
+          player.isSliding = true;
+          player.slideTimer = 0.66;
+          player.squashX = 1.18;
+          player.squashY = 0.62;
+          sound.playSlide();
+        } else {
+          // Refresh slide briefly if tapped again near end
+          player.slideTimer = Math.max(player.slideTimer, 0.45);
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return;
+        const code = e.code;
+
+        if (code === "KeyM") {
+          sound.toggleMute();
+          return;
+        }
+        if (code === "KeyP" || code === "Escape") {
+          if (gameState === STATE.PLAYING) pauseGame();
+          else if (gameState === STATE.PAUSED) resumeGame();
+          return;
+        }
+
+        if (gameState === STATE.START && (code === "Space" || code === "Enter")) {
+          e.preventDefault();
+          startGame();
+          return;
+        }
+        if (gameState === STATE.GAMEOVER && (code === "Space" || code === "Enter")) {
+          if (performance.now() - gameOverTimestamp > 450) {
+            e.preventDefault();
+            startGame();
+          }
+          return;
+        }
+
+        if (gameState !== STATE.PLAYING) return;
+
+        if (code === "ArrowLeft" || code === "KeyA") {
+          e.preventDefault();
+          moveLeft();
+        } else if (code === "ArrowRight" || code === "KeyD") {
+          e.preventDefault();
+          moveRight();
+        } else if (code === "ArrowUp" || code === "KeyW" || code === "Space") {
+          e.preventDefault();
+          triggerJump();
+        } else if (code === "ArrowDown" || code === "KeyS") {
+          e.preventDefault();
+          triggerSlide();
+        }
+      });
+
+      // Responsive Touch Swipe Detection on Canvas
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchHandled = false;
+      let activeTouchId = null;
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (gameState !== STATE.PLAYING) return;
+        if (activeTouchId === null && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          activeTouchId = t.identifier;
+          touchStartX = t.clientX;
+          touchStartY = t.clientY;
+          touchHandled = false;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (gameState !== STATE.PLAYING || touchHandled || activeTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier !== activeTouchId) continue;
+          const dx = t.clientX - touchStartX;
+          const dy = t.clientY - touchStartY;
+          const threshold = 24;
+          if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+            touchHandled = true;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              if (dx < 0) moveLeft();
+              else moveRight();
+            } else {
+              if (dy < 0) triggerJump();
+              else triggerSlide();
+            }
+          }
+          break;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchend", (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === activeTouchId) {
+            activeTouchId = null;
+            break;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchcancel", () => {
+        activeTouchId = null;
+      }, { passive: true });
+
+      // Ergonomic On-Screen Buttons (zero-lag pointerdown)
+      function bindTouchButton(el, fn) {
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.add("pressed");
+          fn();
+        });
+        const release = () => el.classList.remove("pressed");
+        el.addEventListener("pointerup", release);
+        el.addEventListener("pointercancel", release);
+        el.addEventListener("pointerleave", release);
+      }
+
+      bindTouchButton(document.getElementById("tLeft"), moveLeft);
+      bindTouchButton(document.getElementById("tRight"), moveRight);
+      bindTouchButton(document.getElementById("tUp"), triggerJump);
+      bindTouchButton(document.getElementById("tDown"), triggerSlide);
+
+      // UI Buttons
+      document.getElementById("btnPlay").addEventListener("click", startGame);
+      document.getElementById("btnPlayAgain").addEventListener("click", startGame);
+      document.getElementById("btnResume").addEventListener("click", resumeGame);
+      document.getElementById("btnRestartPause").addEventListener("click", startGame);
+      btnPause.addEventListener("click", () => {
+        if (gameState === STATE.PLAYING) pauseGame();
+        else if (gameState === STATE.PAUSED) resumeGame();
+      });
+      btnMute.addEventListener("click", () => sound.toggleMute());
+
+      /* =========================================================================
+       * 9. PARTICLES & VFX HELPERS
+       * ========================================================================= */
+      function spawnBurst(wx, wy, wz, count, colorA, colorB, speedScale = 6) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const elev = (Math.random() - 0.25) * speedScale;
+          const spd = (0.3 + Math.random() * 0.9) * speedScale;
+          particles.push({
+            x: wx,
+            y: wy,
+            z: wz,
+            vx: Math.cos(angle) * spd * 0.7,
+            vy: elev + 2.5,
+            vz: Math.sin(angle) * spd * 0.6,
+            life: 0.45 + Math.random() * 0.4,
+            maxLife: 0.85,
+            size: 2.5 + Math.random() * 3.5,
+            color: i % 2 === 0 ? colorA : colorB
+          });
+        }
+      }
+
+      function spawnWheelSpark(wx, wz) {
+        particles.push({
+          x: wx + (Math.random() - 0.5) * 0.16,
+          y: 0.08,
+          z: wz,
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 1.5 + Math.random() * 2.8,
+          vz: -4 - Math.random() * 5,
+          life: 0.18 + Math.random() * 0.16,
+          maxLife: 0.34,
+          size: 1.8 + Math.random() * 2,
+          color: Math.random() < 0.5 ? "#fde047" : "#fb923c"
+        });
+      }
+
+      /* =========================================================================
+       * 10. SIMULATION UPDATE
+       * ========================================================================= */
+      function update(dt) {
+        globalTime += dt;
+
+        if (gameState === STATE.START) {
+          // Subtle live attract-mode background scroll
+          const idleSpeed = kmhToWorldSpeed(65);
+          trackScroll = (trackScroll + idleSpeed * dt) % 10000;
+          masts.forEach((m) => {
+            m.z -= idleSpeed * dt;
+            if (m.z < 2) m.z += Math.ceil(MAX_Z / 22) * 22;
+          });
+          stationBoards.forEach((sb) => {
+            sb.z -= idleSpeed * dt;
+            if (sb.z < 2) sb.z += 160;
+          });
+          return;
+        }
+
+        if (gameState === STATE.PAUSED) return;
+
+        // Always update particles, camera shake, shockwave even during brief post-crash moment
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vy -= 14 * dt;
+          if (p.y < 0.04) {
+            p.y = 0.04;
+            p.vy *= -0.35;
+          }
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (impactFlash > 0) impactFlash = Math.max(0, impactFlash - dt * 2.2);
+        if (shockwaveAlpha > 0) {
+          shockwaveRadius += 420 * dt;
+          shockwaveAlpha = Math.max(0, shockwaveAlpha - dt * 2.0);
+        }
+
+        if (gameState !== STATE.PLAYING) return;
+
+        // Progressive speed scaling: 80 km/h -> 200+ km/h
+        const targetCap = 225;
+        const speedRate = speedKmh < 140 ? 1.55 : speedKmh < 185 ? 1.15 : 0.55;
+        speedKmh = Math.min(targetCap, speedKmh + speedRate * dt);
+        if (speedKmh > topSpeedKmh) topSpeedKmh = speedKmh;
+
+        const worldSpeed = kmhToWorldSpeed(speedKmh);
+        const moveZ = worldSpeed * dt;
+        distanceTraveled += moveZ;
+        trackScroll += moveZ;
+
+        // Score gain
+        const mult = player.starTimer > 0 ? 2 : 1;
+        score += moveZ * 1.4 * mult;
+
+        // Player horizontal lane switching & banking
+        const targetX = LANE_X[player.targetLane];
+        const prevX = player.x;
+        player.x += (targetX - player.x) * Math.min(1, 16 * dt);
+        if (Math.abs(targetX - player.x) < 0.02) player.x = targetX;
+        const velX = (player.x - prevX) / Math.max(0.001, dt);
+        player.bankAngle += (velX * 0.015 - player.bankAngle) * Math.min(1, 14 * dt);
+
+        // Camera gently follows player x for subtle 3D parallax
+        camX += (player.x * 0.38 - camX) * Math.min(1, 8 * dt);
+
+        // Jump physics
+        if (player.isJumping || player.y > 0) {
+          player.y += player.vy * dt;
+          player.vy -= 44 * dt; // Snappy gravity
+          if (player.y <= 0) {
+            player.y = 0;
+            player.vy = 0;
+            player.isJumping = false;
+            player.squashX = 1.14;
+            player.squashY = 0.86;
+            spawnWheelSpark(player.x - 0.72, PLAYER_Z + 0.5);
+            spawnWheelSpark(player.x + 0.72, PLAYER_Z + 0.5);
+          }
+        }
+
+        // Slide timer
+        if (player.isSliding) {
+          player.slideTimer -= dt;
+          if (player.slideTimer <= 0) {
+            player.isSliding = false;
+          }
+        }
+
+        // Squash & stretch recovery
+        const targetSX = player.isSliding && !player.isJumping ? 1.15 : 1;
+        const targetSY = player.isSliding && !player.isJumping ? 0.54 : 1;
+        player.squashX += (targetSX - player.squashX) * Math.min(1, 14 * dt);
+        player.squashY += (targetSY - player.squashY) * Math.min(1, 14 * dt);
+
+        // Power-up & invulnerability timers
+        if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        if (player.magnetTimer > 0) player.magnetTimer = Math.max(0, player.magnetTimer - dt);
+        if (player.starTimer > 0) player.starTimer = Math.max(0, player.starTimer - dt);
+
+        // Rail sparks under wheels at speed
+        if (!player.isJumping && Math.random() < (speedKmh > 130 ? 0.55 : 0.25)) {
+          spawnWheelSpark(player.x - 0.72, PLAYER_Z + 0.6);
+          spawnWheelSpark(player.x + 0.72, PLAYER_Z + 0.6);
+        }
+
+        // 2x Star golden aura sparkles
+        if (player.starTimer > 0 && Math.random() < 0.4) {
+          particles.push({
+            x: player.x + (Math.random() - 0.5) * 2.0,
+            y: player.y + 0.5 + Math.random() * 1.6,
+            z: PLAYER_Z + Math.random() * 2.2,
+            vx: (Math.random() - 0.5) * 1.5,
+            vy: 1.5 + Math.random() * 2,
+            vz: -4,
+            life: 0.35,
+            maxLife: 0.35,
+            size: 2.5,
+            color: "#fde047"
+          });
+        }
+
+        // Update OHE masts
+        for (let i = 0; i < masts.length; i++) {
+          masts[i].z -= moveZ;
+          if (masts[i].z < 2) {
+            masts[i].z += Math.ceil(MAX_Z / 22) * 22;
+          }
+        }
+
+        // Update Station Boards
+        nextStationSpawnDist -= moveZ;
+        if (nextStationSpawnDist <= 0) {
+          stationBoards.push({
+            z: MAX_Z - 5,
+            side: nextStationIdx % 2 === 0 ? -1 : 1,
+            name: STATIONS[nextStationIdx % STATIONS.length]
+          });
+          nextStationIdx++;
+          nextStationSpawnDist = 110 + Math.random() * 35;
+        }
+        for (let i = stationBoards.length - 1; i >= 0; i--) {
+          stationBoards[i].z -= moveZ;
+          if (stationBoards[i].z < 2) stationBoards.splice(i, 1);
+        }
+
+        // Spawn upcoming obstacle waves
+        nextSpawnZ -= moveZ;
+        if (nextSpawnZ < MAX_Z - 20) {
+          const gap = Math.max(30, worldSpeed * 0.92);
+          spawnWave(MAX_Z);
+          nextSpawnZ = MAX_Z + gap;
+        }
+
+        // Player Hitbox
+        const pMinX = player.x - 0.78;
+        const pMaxX = player.x + 0.78;
+        const pMinY = player.y;
+        const pMaxY = player.y + (player.isSliding ? 1.08 : 2.15);
+        const pMinZ = PLAYER_Z + 0.15;
+        const pMaxZ = PLAYER_Z + PLAYER_LEN - 0.25;
+
+        // Update Obstacles & Check Collisions
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          const obMove = ob.type === "train" ? moveZ + ob.speedExtra * dt : moveZ;
+          ob.z -= obMove;
+
+          // Trigger Indian locomotive air horn when oncoming train approaches
+          if (ob.type === "train" && !ob.honked && ob.z < 76 && ob.z > 40) {
+            ob.honked = true;
+            const now = performance.now();
+            if (now - lastHornTime > 1800) {
+              lastHornTime = now;
+              sound.playHorn();
+            }
+          }
+
+          if (ob.z + ob.length < 1.5 || ob.destroyed) {
+            if (ob.z + ob.length < 1.5) obstacles.splice(i, 1);
+            continue;
+          }
+
+          if (player.invulnTimer <= 0) {
+            let oMinX = ob.x - 0.92;
+            let oMaxX = ob.x + 0.92;
+            let oMinY = 0;
+            let oMaxY = 2.5;
+            let oMinZ = ob.z;
+            let oMaxZ = ob.z + ob.length;
+
+            if (ob.type === "train") {
+              oMinX = ob.x - 0.95;
+              oMaxX = ob.x + 0.95;
+              oMinY = 0;
+              oMaxY = 3.2;
+            } else if (ob.type === "barricade") {
+              oMinX = ob.x - 0.95;
+              oMaxX = ob.x + 0.95;
+              oMinY = 0;
+              oMaxY = 1.25;
+            } else if (ob.type === "gantry") {
+              oMinX = ob.x - 0.98;
+              oMaxX = ob.x + 0.98;
+              oMinY = 1.48; // Player sliding height (1.08) passes cleanly underneath!
+              oMaxY = 3.3;
+            }
+
+            const hitX = pMaxX > oMinX && pMinX < oMaxX;
+            const hitY = pMaxY > oMinY && pMinY < oMaxY;
+            const hitZ = pMaxZ > oMinZ && pMinZ < oMaxZ;
+
+            if (hitX && hitY && hitZ) {
+              if (player.shield) {
+                // Shield absorbs impact with shockwave!
+                player.shield = false;
+                player.invulnTimer = 1.3;
+                ob.destroyed = true;
+                obstacles.splice(i, 1);
+                sound.playShieldBreak();
+                shakeTime = 0.25;
+                shakeMag = 9;
+                const pCenter = project(player.x, player.y + 1.2, PLAYER_Z + 1.0);
+                shockwaveRadius = 20;
+                shockwaveAlpha = 0.95;
+                spawnBurst(ob.x, 1.4, ob.z + 0.5, 28, "#22d3ee", "#ffffff", 11);
+              } else {
+                triggerGameOver();
+                return;
+              }
+            }
+          }
+        }
+
+        // Update Coins & Magnet Attraction
+        const magnetActive = player.magnetTimer > 0;
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          c.z -= moveZ;
+
+          if (magnetActive && c.z > PLAYER_Z - 1 && c.z < 46) {
+            c.magnetized = true;
+          }
+
+          if (c.magnetized) {
+            const tx = player.x;
+            const ty = player.y + 1.05;
+            const tz = PLAYER_Z + 1.2;
+            const pull = Math.min(1, 12 * dt);
+            c.x += (tx - c.x) * pull;
+            c.y += (ty - c.y) * pull;
+            c.z += (tz - c.z) * pull * 0.85;
+          }
+
+          // Pickup check
+          const dx = Math.abs(c.x - player.x);
+          const dy = Math.abs(c.y - (player.y + (player.isSliding ? 0.65 : 1.15)));
+          const dz = c.z - (PLAYER_Z + 1.3);
+          if (dx < 1.18 && dy < 1.35 && Math.abs(dz) < 1.65) {
+            runCoins++;
+            score += 25 * mult;
+            sound.playCoin();
+            spawnBurst(c.x, c.y, c.z, 9, "#fde047", "#f59e0b", 5.5);
+            coins.splice(i, 1);
+            continue;
+          }
+
+          if (c.z < 1.5) coins.splice(i, 1);
+        }
+
+        // Update Power-Ups
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const pu = powerups[i];
+          pu.z -= moveZ;
+
+          const dx = Math.abs(pu.x - player.x);
+          const dy = Math.abs(pu.y - (player.y + 1.1));
+          const dz = Math.abs(pu.z - (PLAYER_Z + 1.3));
+          if (dx < 1.25 && dy < 1.5 && dz < 1.75) {
+            sound.playPowerUp();
+            if (pu.type === "shield") {
+              player.shield = true;
+              spawnBurst(pu.x, pu.y, pu.z, 20, "#22d3ee", "#a5f3fc", 7);
+            } else if (pu.type === "magnet") {
+              player.magnetTimer = 8.0;
+              spawnBurst(pu.x, pu.y, pu.z, 20, "#f472b6", "#fbcfe8", 7);
+            } else if (pu.type === "star") {
+              player.starTimer = 10.0;
+              spawnBurst(pu.x, pu.y, pu.z, 20, "#fde047", "#fb923c", 7);
+            }
+            powerups.splice(i, 1);
+            continue;
+          }
+
+          if (pu.z < 1.5) powerups.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function updateHUD() {
+        hudScoreEl.textContent = Math.floor(score).toLocaleString();
+        hudCoinsEl.textContent = runCoins.toLocaleString();
+        const spd = Math.round(speedKmh);
+        hudSpeedEl.textContent = spd + " km/h";
+
+        hudSpeedEl.classList.toggle("hud-speed-fast", spd >= 130 && spd < 180);
+        hudSpeedEl.classList.toggle("hud-speed-hyper", spd >= 180);
+        hudMultTag.classList.toggle("active", player.starTimer > 0);
+
+        puShieldBadge.classList.toggle("active", player.shield);
+        puMagnetBadge.classList.toggle("active", player.magnetTimer > 0);
+        puStarBadge.classList.toggle("active", player.starTimer > 0);
+
+        if (player.magnetTimer > 0) {
+          puMagnetFill.style.width = ((player.magnetTimer / 8.0) * 100).toFixed(1) + "%";
+        }
+        if (player.starTimer > 0) {
+          puStarFill.style.width = ((player.starTimer / 10.0) * 100).toFixed(1) + "%";
+        }
+      }
+
+      /* =========================================================================
+       * 11. 3D PSEUDO-PERSPECTIVE RENDERING ENGINE
+       * ========================================================================= */
+      function render() {
+        ctx.save();
+
+        // Apply camera impact shake
+        if (shakeTime > 0) {
+          const mag = shakeMag * (shakeTime / 0.45);
+          ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        }
+
+        drawSkyAndHorizon();
+        drawTrackEnvironment();
+        drawOHEWiresBack();
+
+        // Collect all 3D drawables for accurate painter's sorting (back-to-front)
+        const drawList = [];
+
+        for (let i = 0; i < stationBoards.length; i++) {
+          const sb = stationBoards[i];
+          drawList.push({ sortZ: sb.z, fn: () => drawStationBoard(sb) });
+        }
+
+        for (let i = 0; i < masts.length; i++) {
+          const m = masts[i];
+          drawList.push({ sortZ: m.z, fn: () => drawOHEMast(m.z) });
+        }
+
+        for (let i = 0; i < coins.length; i++) {
+          const c = coins[i];
+          drawList.push({ sortZ: c.z, fn: () => drawCoin(c) });
+        }
+
+        for (let i = 0; i < powerups.length; i++) {
+          const pu = powerups[i];
+          drawList.push({ sortZ: pu.z, fn: () => drawPowerUp(pu) });
+        }
+
+        for (let i = 0; i < obstacles.length; i++) {
+          const ob = obstacles[i];
+          // Sort trains by front face z so adjacent lanes overlap accurately
+          const sz = ob.type === "train" ? ob.z : ob.z;
+          drawList.push({ sortZ: sz, fn: () => drawObstacle(ob) });
+        }
+
+        // Player Vande Bharat Express
+        drawList.push({ sortZ: PLAYER_Z + 1.4, fn: () => drawPlayerTrain() });
+
+        // Particles
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          drawList.push({ sortZ: p.z, fn: () => drawParticle(p) });
+        }
+
+        drawList.sort((a, b) => b.sortZ - a.sortZ);
+        for (let i = 0; i < drawList.length; i++) {
+          drawList[i].fn();
+        }
+
+        drawScreenVFX();
+        ctx.restore();
+      }
+
+      /* ---------- Sky, Sun, Stars & Skyline ---------- */
+      function drawSkyAndHorizon() {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 24);
+        skyGrad.addColorStop(0.0, "#06091f");
+        skyGrad.addColorStop(0.35, "#1a1754");
+        skyGrad.addColorStop(0.68, "#6d286f");
+        skyGrad.addColorStop(0.88, "#f97316");
+        skyGrad.addColorStop(1.0, "#fde047");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(-20, -20, W + 40, HORIZON_Y + 45);
+
+        // Twinkling twilight stars in upper sky
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(globalTime * st.speed + st.phase));
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(st.x * W, st.y * HORIZON_Y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glowing setting sun slightly off-center
+        const sunX = W * 0.5 - camX * 8;
+        const sunY = HORIZON_Y - 12;
+        const sunR = Math.min(W, H) * 0.085;
+
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 3.6);
+        sunGlow.addColorStop(0, "rgba(254, 240, 138, 0.95)");
+        sunGlow.addColorStop(0.28, "rgba(251, 146, 60, 0.55)");
+        sunGlow.addColorStop(0.65, "rgba(249, 115, 22, 0.14)");
+        sunGlow.addColorStop(1, "rgba(249, 115, 22, 0)");
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sunDisc = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+        sunDisc.addColorStop(0, "#fef9c3");
+        sunDisc.addColorStop(0.6, "#fde047");
+        sunDisc.addColorStop(1, "#fb923c");
+        ctx.fillStyle = sunDisc;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distant silhouetted city & bridge skyline with camera parallax
+        if (skylineCanvas) {
+          const sx = -camX * 14 - (skylineCanvas.width - W) * 0.5;
+          ctx.drawImage(skylineCanvas, sx, HORIZON_Y - skylineCanvas.height + 6);
+        }
+
+        // Warm horizon atmospheric haze band
+        const haze = ctx.createLinearGradient(0, HORIZON_Y - 26, 0, HORIZON_Y + 34);
+        haze.addColorStop(0, "rgba(251, 146, 60, 0)");
+        haze.addColorStop(0.5, "rgba(253, 186, 116, 0.32)");
+        haze.addColorStop(1, "rgba(253, 186, 116, 0)");
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, HORIZON_Y - 26, W, 60);
+      }
+
+      /* ---------- 3-Lane Railway Track, Ballast, Sleepers & Steel Rails ---------- */
+      function drawTrackEnvironment() {
+        // Dark twilight ground plain below horizon
+        const groundGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
+        groundGrad.addColorStop(0, "#241935");
+        groundGrad.addColorStop(0.35, "#151226");
+        groundGrad.addColorStop(1, "#090b18");
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(-20, HORIZON_Y, W + 40, H - HORIZON_Y + 20);
+
+        const nearZ = Z_BOTTOM;
+        const farZ = MAX_Z;
+
+        // Crushed-stone ballast embankment
+        const bFarL = project(-5.2, 0, farZ);
+        const bFarR = project(5.2, 0, farZ);
+        const bNearL = project(-5.2, 0, nearZ);
+        const bNearR = project(5.2, 0, nearZ);
+
+        // Outer embankment shoulders
+        const sFarL = project(-6.5, -0.35, farZ);
+        const sFarR = project(6.5, -0.35, farZ);
+        const sNearL = project(-6.5, -0.35, nearZ);
+        const sNearR = project(6.5, -0.35, nearZ);
+
+        ctx.fillStyle = "#1b1c2e";
+        ctx.beginPath();
+        ctx.moveTo(sFarL.x, sFarL.y);
+        ctx.lineTo(sFarR.x, sFarR.y);
+        ctx.lineTo(sNearR.x, sNearR.y);
+        ctx.lineTo(sNearL.x, sNearL.y);
+        ctx.closePath();
+        ctx.fill();
+
+        const ballastGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
+        ballastGrad.addColorStop(0, "#3b354b");
+        ballastGrad.addColorStop(0.5, "#2b293b");
+        ballastGrad.addColorStop(1, "#1e1f2e");
+        ctx.fillStyle = ballastGrad;
+        ctx.beginPath();
+        ctx.moveTo(bFarL.x, bFarL.y);
+        ctx.lineTo(bFarR.x, bFarR.y);
+        ctx.lineTo(bNearR.x, bNearR.y);
+        ctx.lineTo(bNearL.x, bNearL.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crushed-stone ballast texture strips scrolling cleanly
+        const sleeperStep = 1.65;
+        const offset = trackScroll % sleeperStep;
+        const startZ = Math.floor(nearZ / sleeperStep) * sleeperStep - offset;
+
+        for (let z = startZ; z < farZ; z += sleeperStep) {
+          if (z < nearZ - 0.5) continue;
+          const pL = project(-4.95, 0.0, z);
+          const pR = project(4.95, 0.0, z);
+          const pL2 = project(-4.95, 0.0, z + 0.42);
+          const thick = Math.max(1, pL.y - pL2.y);
+
+          // Subtle ballast stone bands between sleepers
+          ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+          ctx.fillRect(pL.x, pL.y, pR.x - pL.x, Math.max(1, thick * 0.4));
+
+          // Concrete/wooden sleepers per lane
+          const fade = Math.max(0.15, 1 - z / farZ);
+          for (let lane = 0; lane < 3; lane++) {
+            const lx = LANE_X[lane];
+            const slL = project(lx - 1.08, 0.02, z);
+            const slR = project(lx + 1.08, 0.02, z);
+            const slBack = project(lx - 1.08, 0.02, z + 0.34);
+            const h = Math.max(1.2, slL.y - slBack.y);
+
+            ctx.fillStyle = `rgba(88, 78, 86, ${(0.82 * fade).toFixed(2)})`;
+            ctx.fillRect(slL.x, slBack.y, slR.x - slL.x, h);
+
+            // Concrete sleeper top highlight
+            if (h > 2.2) {
+              ctx.fillStyle = `rgba(148, 138, 146, ${(0.35 * fade).toFixed(2)})`;
+              ctx.fillRect(slL.x, slBack.y, slR.x - slL.x, h * 0.32);
+            }
+          }
+        }
+
+        // Dual Metallic Steel Rails per lane (6 continuous rails!)
+        const railHalfGauge = 0.72;
+        for (let lane = 0; lane < 3; lane++) {
+          const cx = LANE_X[lane];
+          [-railHalfGauge, railHalfGauge].forEach((ro) => {
+            const rx = cx + ro;
+            const pFar = project(rx, 0.06, farZ);
+            const pNear = project(rx, 0.06, nearZ);
+
+            // Dark steel rail web
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = Math.max(1.5, 0.14 * (FOCAL_LEN / nearZ));
+            ctx.beginPath();
+            ctx.moveTo(pFar.x, pFar.y);
+            ctx.lineTo(pNear.x, pNear.y);
+            ctx.stroke();
+
+            // Specular metallic highlight top of rail
+            const specGrad = ctx.createLinearGradient(0, pFar.y, 0, pNear.y);
+            specGrad.addColorStop(0, "rgba(253, 186, 116, 0.35)");
+            specGrad.addColorStop(0.5, "rgba(226, 232, 240, 0.8)");
+            specGrad.addColorStop(1, "rgba(255, 255, 255, 0.95)");
+            ctx.strokeStyle = specGrad;
+            ctx.lineWidth = Math.max(1, 0.055 * (FOCAL_LEN / nearZ));
+            ctx.beginPath();
+            ctx.moveTo(pFar.x, pFar.y - 0.5);
+            ctx.lineTo(pNear.x, pNear.y - 0.5);
+            ctx.stroke();
+          });
+        }
+      }
+
+      /* ---------- OHE Overhead Catenary Wires & Masts ---------- */
+      function drawOHEWiresBack() {
+        const nearZ = Z_BOTTOM;
+        const farZ = MAX_Z;
+        for (let lane = 0; lane < 3; lane++) {
+          const lx = LANE_X[lane];
+          // Contact wire at y = 4.65 & catenary wire at y = 5.25
+          [4.65, 5.25].forEach((wy, idx) => {
+            const pF = project(lx, wy, farZ);
+            const pN = project(lx, wy, nearZ);
+            ctx.strokeStyle = idx === 0 ? "rgba(226, 232, 240, 0.42)" : "rgba(148, 163, 184, 0.25)";
+            ctx.lineWidth = idx === 0 ? 1.5 : 1;
+            ctx.beginPath();
+            ctx.moveTo(pF.x, pF.y);
+            ctx.lineTo(pN.x, pN.y);
+            ctx.stroke();
+          });
+        }
+      }
+
+      function drawOHEMast(z) {
+        if (z < 2 || z > MAX_Z) return;
+        const fade = Math.max(0.1, Math.min(1, 1 - (z - 40) / MAX_Z));
+        const mastX = 5.45;
+
+        const pLB = project(-mastX, -0.2, z);
+        const pLT = project(-mastX, 5.6, z);
+        const pRB = project(mastX, -0.2, z);
+        const pRT = project(mastX, 5.6, z);
+
+        const poleW = Math.max(1.5, 0.22 * pLB.s);
+        ctx.strokeStyle = `rgba(100, 116, 139, ${fade.toFixed(2)})`;
+        ctx.lineWidth = poleW;
+
+        // Left & Right steel masts
+        ctx.beginPath();
+        ctx.moveTo(pLB.x, pLB.y);
+        ctx.lineTo(pLT.x, pLT.y);
+        ctx.moveTo(pRB.x, pRB.y);
+        ctx.lineTo(pRT.x, pRT.y);
+        ctx.stroke();
+
+        // Overhead portal cross-boom spanning all 3 tracks
+        const boomY = 5.25;
+        const bL = project(-mastX, boomY, z);
+        const bR = project(mastX, boomY, z);
+        ctx.lineWidth = Math.max(1, 0.16 * pLB.s);
+        ctx.beginPath();
+        ctx.moveTo(bL.x, bL.y);
+        ctx.lineTo(bR.x, bR.y);
+        ctx.stroke();
+
+        // Dropper insulators over each track
+        ctx.strokeStyle = `rgba(203, 213, 225, ${(fade * 0.7).toFixed(2)})`;
+        ctx.lineWidth = Math.max(1, 0.06 * pLB.s);
+        for (let lane = 0; lane < 3; lane++) {
+          const topP = project(LANE_X[lane], boomY, z);
+          const wireP = project(LANE_X[lane], 4.65, z);
+          ctx.beginPath();
+          ctx.moveTo(topP.x, topP.y);
+          ctx.lineTo(wireP.x, wireP.y);
+          ctx.stroke();
+        }
+      }
+
+      /* ---------- Iconic Yellow Indian Railway Station Nameboards ---------- */
+      function drawStationBoard(sb) {
+        if (sb.z < 2 || sb.z > MAX_Z) return;
+        const sideX = sb.side * 6.0;
+        const pBase = project(sideX, 0, sb.z);
+        const s = pBase.s;
+
+        const boardW = 3.4 * s;
+        const boardH = 1.25 * s;
+        const postH = 2.1 * s;
+
+        const bx = pBase.x - boardW * 0.5;
+        const by = pBase.y - postH - boardH;
+
+        // Twin steel mounting posts
+        ctx.fillStyle = "#475569";
+        const postW = Math.max(1.5, 0.13 * s);
+        ctx.fillRect(bx + boardW * 0.2, pBase.y - postH, postW, postH);
+        ctx.fillRect(bx + boardW * 0.8 - postW, pBase.y - postH, postW, postH);
+
+        // Iconic golden-yellow board with crisp black outer border
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(1.2, 0.1 * s);
+        roundRectPath(ctx, bx, by, boardW, boardH, Math.max(2, 0.12 * s));
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner black frame
+        const pad = Math.max(1, 0.08 * s);
+        ctx.lineWidth = Math.max(0.8, 0.03 * s);
+        ctx.strokeRect(bx + pad, by + pad, boardW - pad * 2, boardH - pad * 2);
+
+        // Bold station typography
+        if (boardW > 24) {
+          ctx.fillStyle = "#09090b";
+          const fontSize = Math.max(7, Math.min(26, boardH * 0.36));
+          ctx.font = `900 ${fontSize}px "Segoe UI", Roboto, Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(sb.name, bx + boardW * 0.5, by + boardH * 0.52, boardW * 0.86);
+        }
+      }
+
+      /* ---------- Player Locomotive: Aerodynamic Vande Bharat Express ---------- */
+      function drawPlayerTrain() {
+        // Blink during post-shield invulnerability
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) return;
+
+        const baseZ = PLAYER_Z;
+        const noseZ = PLAYER_Z + PLAYER_LEN;
+
+        // 1. Dynamic Ground Shadow (stays on track y=0, shrinks/fades with jump height)
+        const shadowScale = Math.max(0.42, 1 - player.y * 0.15);
+        const shadowAlpha = Math.max(0.18, 0.62 - player.y * 0.12);
+        const shRear = project(player.x, 0.02, baseZ + 0.2);
+        const shFront = project(player.x, 0.02, noseZ - 0.1);
+        const shW = 1.15 * shRear.s * shadowScale;
+        const shH = Math.max(8, (shRear.y - shFront.y) * 0.85 * shadowScale);
+
+        ctx.save();
+        ctx.fillStyle = `rgba(2, 4, 15, ${shadowAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(shRear.x, (shRear.y + shFront.y) * 0.5, shW, shH, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Volumetric Twin LED Headlight Cones projecting forward onto tracks
+        const headY = player.y + 0.72 * player.squashY;
+        const leftHead = project(player.x - 0.56, headY, noseZ);
+        const rightHead = project(player.x + 0.56, headY, noseZ);
+        const coneFarL = project(player.x - 1.35, 0.05, noseZ + 18);
+        const coneFarR = project(player.x + 1.35, 0.05, noseZ + 18);
+
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(0, leftHead.y, 0, coneFarL.y);
+        beamGrad.addColorStop(0, "rgba(255, 255, 235, 0.42)");
+        beamGrad.addColorStop(0.45, "rgba(254, 240, 138, 0.16)");
+        beamGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = beamGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(leftHead.x - 4, leftHead.y);
+        ctx.lineTo(coneFarL.x, coneFarL.y);
+        ctx.lineTo(coneFarR.x, coneFarR.y);
+        ctx.lineTo(rightHead.x + 4, rightHead.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Projected Vande Bharat 3D Geometry with banking tilt & squash/stretch
+        const pRear = project(player.x, player.y, baseZ);
+        const pFront = project(player.x, player.y, noseZ);
+        const sR = pRear.s;
+        const sF = pFront.s;
+
+        const halfW = 1.04 * player.squashX;
+        const bodyH = 2.15 * player.squashY;
+
+        const pivotX = pRear.x;
+        const pivotY = pRear.y;
+
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(player.bankAngle);
+        ctx.translate(-pivotX, -pivotY);
+
+        // Rear coach cross-section coordinates
+        const rL = pRear.x - halfW * sR;
+        const rR = pRear.x + halfW * sR;
+        const rTop = pRear.y - bodyH * sR;
+        const rBot = pRear.y;
+
+        // Tapered aerodynamic nose cross-section coordinates
+        const noseHalfW = 0.72 * player.squashX;
+        const noseTopH = 1.02 * player.squashY;
+        const fL = pFront.x - noseHalfW * sF;
+        const fR = pFront.x + noseHalfW * sF;
+        const fTop = pFront.y - noseTopH * sF;
+        const fBot = pFront.y - 0.18 * sF;
+
+        // Side faces (visible cleanly during lane banking!)
+        // Left Side Panel
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.moveTo(rL, rBot);
+        ctx.lineTo(rL, rTop + 0.35 * sR);
+        ctx.lineTo(fL, fTop + 0.2 * sF);
+        ctx.lineTo(fL, fBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right Side Panel
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.moveTo(rR, rBot);
+        ctx.lineTo(rR, rTop + 0.35 * sR);
+        ctx.lineTo(fR, fTop + 0.2 * sF);
+        ctx.lineTo(fR, fBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Royal-blue & Saffron side stripes on both sides
+        const stripeR1 = rBot - 0.55 * player.squashY * sR;
+        const stripeF1 = fBot - 0.26 * player.squashY * sF;
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.moveTo(rL, stripeR1);
+        ctx.lineTo(rL, stripeR1 - 0.32 * player.squashY * sR);
+        ctx.lineTo(fL, stripeF1 - 0.16 * player.squashY * sF);
+        ctx.lineTo(fL, stripeF1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(rR, stripeR1);
+        ctx.lineTo(rR, stripeR1 - 0.32 * player.squashY * sR);
+        ctx.lineTo(fR, stripeF1 - 0.16 * player.squashY * sF);
+        ctx.lineTo(fR, stripeF1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Aerodynamic White Roof & Sloped Nose Hood
+        const roofGrad = ctx.createLinearGradient(0, rTop, 0, fBot);
+        roofGrad.addColorStop(0, "#f8fafc");
+        roofGrad.addColorStop(0.55, "#e2e8f0");
+        roofGrad.addColorStop(1, "#cbd5e1");
+        ctx.fillStyle = roofGrad;
+        ctx.beginPath();
+        ctx.moveTo(rL + 0.16 * sR, rTop);
+        ctx.lineTo(rR - 0.16 * sR, rTop);
+        ctx.lineTo(rR, rTop + 0.36 * sR);
+        ctx.lineTo(fR, fBot);
+        ctx.lineTo(fL, fBot);
+        ctx.lineTo(rL, rTop + 0.36 * sR);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rooftop AC pods & Diamond Pantograph on roof
+        const acY = rTop + 0.14 * sR;
+        ctx.fillStyle = "#64748b";
+        roundRectPath(ctx, pRear.x - 0.42 * sR, acY, 0.84 * sR, 0.18 * sR, 3);
+        ctx.fill();
+
+        // Pantograph raised frame
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = Math.max(1.5, 0.045 * sR);
+        const pantoBaseY = rTop + 0.05 * sR;
+        const pantoTopY = rTop - 0.48 * player.squashY * sR;
+        ctx.beginPath();
+        ctx.moveTo(pRear.x - 0.28 * sR, pantoBaseY);
+        ctx.lineTo(pRear.x - 0.1 * sR, (pantoBaseY + pantoTopY) * 0.5);
+        ctx.lineTo(pRear.x - 0.36 * sR, pantoTopY);
+        ctx.moveTo(pRear.x + 0.28 * sR, pantoBaseY);
+        ctx.lineTo(pRear.x + 0.1 * sR, (pantoBaseY + pantoTopY) * 0.5);
+        ctx.lineTo(pRear.x + 0.36 * sR, pantoTopY);
+        ctx.moveTo(pRear.x - 0.46 * sR, pantoTopY);
+        ctx.lineTo(pRear.x + 0.46 * sR, pantoTopY);
+        ctx.stroke();
+
+        // Vande Bharat Royal-Blue & Saffron Aerodynamic Nose Stripes
+        const midY = rTop + (fBot - rTop) * 0.52;
+        const noseTipY = fBot;
+        // Royal Blue Chevron Band
+        ctx.fillStyle = "#1e40af";
+        ctx.beginPath();
+        ctx.moveTo(rL + 0.05 * sR, midY - 0.18 * sR);
+        ctx.lineTo(pRear.x, midY + 0.06 * sR);
+        ctx.lineTo(rR - 0.05 * sR, midY - 0.18 * sR);
+        ctx.lineTo(fR, fBot - 0.14 * sF);
+        ctx.lineTo(pFront.x, noseTipY);
+        ctx.lineTo(fL, fBot - 0.14 * sF);
+        ctx.closePath();
+        ctx.fill();
+
+        // Saffron Accent Stripe
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.moveTo(rL + 0.07 * sR, midY - 0.24 * sR);
+        ctx.lineTo(pRear.x, midY - 0.02 * sR);
+        ctx.lineTo(rR - 0.07 * sR, midY - 0.24 * sR);
+        ctx.lineTo(rR - 0.07 * sR, midY - 0.17 * sR);
+        ctx.lineTo(pRear.x, midY + 0.06 * sR);
+        ctx.lineTo(rL + 0.07 * sR, midY - 0.17 * sR);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark Tinted Aerodynamic Cockpit Windshield
+        const wsTop = rTop + 0.26 * player.squashY * sR;
+        const wsBot = rTop + 0.78 * player.squashY * sR;
+        const wsGrad = ctx.createLinearGradient(0, wsTop, 0, wsBot);
+        wsGrad.addColorStop(0, "#020617");
+        wsGrad.addColorStop(0.6, "#0f172a");
+        wsGrad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = wsGrad;
+        ctx.beginPath();
+        ctx.moveTo(pRear.x - 0.68 * player.squashX * sR, wsTop);
+        ctx.lineTo(pRear.x + 0.68 * player.squashX * sR, wsTop);
+        ctx.lineTo(pRear.x + 0.78 * player.squashX * sR, wsBot);
+        ctx.lineTo(pRear.x, wsBot + 0.1 * sR);
+        ctx.lineTo(pRear.x - 0.78 * player.squashX * sR, wsBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Windshield specular reflection slash
+        ctx.fillStyle = "rgba(186, 230, 253, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(pRear.x - 0.5 * sR, wsTop + 0.06 * sR);
+        ctx.lineTo(pRear.x - 0.18 * sR, wsTop + 0.06 * sR);
+        ctx.lineTo(pRear.x - 0.35 * sR, wsBot - 0.06 * sR);
+        ctx.lineTo(pRear.x - 0.64 * sR, wsBot - 0.06 * sR);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rear Coach Face / Tail Lights (facing camera cleanly)
+        const tailGrad = ctx.createLinearGradient(0, rTop + 0.35 * sR, 0, rBot);
+        tailGrad.addColorStop(0, "#f1f5f9");
+        tailGrad.addColorStop(0.55, "#cbd5e1");
+        tailGrad.addColorStop(1, "#1e3a8a");
+        ctx.fillStyle = tailGrad;
+        roundRectPath(ctx, rL + 0.04 * sR, rBot - 0.85 * player.squashY * sR, (halfW * 2 - 0.08) * sR, 0.82 * player.squashY * sR, 6);
+        ctx.fill();
+
+        // Saffron tricolor stripe on rear/nose cowling
+        ctx.fillStyle = "#ff9933";
+        ctx.fillRect(rL + 0.06 * sR, rBot - 0.42 * player.squashY * sR, (halfW * 2 - 0.12) * sR, 0.11 * player.squashY * sR);
+
+        // Glowing Twin Tail / Marker Lights & Underbody Bogie
+        ctx.fillStyle = "#ef4444";
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 10;
+        const tlY = rBot - 0.62 * player.squashY * sR;
+        ctx.beginPath();
+        ctx.arc(rL + 0.25 * sR, tlY, Math.max(2.5, 0.08 * sR), 0, Math.PI * 2);
+        ctx.arc(rR - 0.25 * sR, tlY, Math.max(2.5, 0.08 * sR), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Twin Glowing LED Headlights on the Sloped Nose Tip
+        const hlY = fBot - 0.16 * player.squashY * sF;
+        ctx.fillStyle = "#fef9c3";
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(pFront.x - 0.42 * sF, hlY, Math.max(3, 0.11 * sF), 0, Math.PI * 2);
+        ctx.arc(pFront.x + 0.42 * sF, hlY, Math.max(3, 0.11 * sF), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Active 2x Star Golden Aura
+        if (player.starTimer > 0) {
+          ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(pRear.x, pRear.y - bodyH * 0.45 * sR, halfW * 1.28 * sR, bodyH * 0.7 * sR, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Active Shield Translucent Glowing Cyan Energy Dome
+        if (player.shield) {
+          const pulse = 0.85 + 0.15 * Math.sin(globalTime * 7);
+          const domeCX = pRear.x;
+          const domeCY = pRear.y - bodyH * 0.48 * sR;
+          const domeRX = halfW * 1.42 * sR * pulse;
+          const domeRY = bodyH * 0.78 * sR * pulse;
+
+          const domeGrad = ctx.createRadialGradient(domeCX, domeCY, domeRX * 0.25, domeCX, domeCY, Math.max(domeRX, domeRY));
+          domeGrad.addColorStop(0, "rgba(34, 211, 238, 0.04)");
+          domeGrad.addColorStop(0.75, "rgba(34, 211, 238, 0.22)");
+          domeGrad.addColorStop(1, "rgba(103, 232, 249, 0.65)");
+          ctx.fillStyle = domeGrad;
+          ctx.strokeStyle = "rgba(165, 243, 252, 0.9)";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(domeCX, domeCY, domeRX, domeRY, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      /* ---------- Obstacles: Oncoming Trains, Barricades, SIGNAL Gantries ---------- */
+      function drawObstacle(ob) {
+        if (ob.z > MAX_Z || ob.z + ob.length < 1.5) return;
+        if (ob.type === "train") drawOncomingTrain(ob);
+        else if (ob.type === "barricade") drawBarricade(ob);
+        else if (ob.type === "gantry") drawSignalGantry(ob);
+      }
+
+      function drawOncomingTrain(ob) {
+        const frontZ = Math.max(Z_BOTTOM, ob.z);
+        const backZ = Math.min(MAX_Z, ob.z + ob.length);
+        if (frontZ >= backZ) return;
+
+        const pF = project(ob.x, 0, frontZ);
+        const pB = project(ob.x, 0, backZ);
+        const sF = pF.s;
+        const sB = pB.s;
+
+        const hw = 1.02;
+        const h = 3.05;
+
+        const fL = pF.x - hw * sF;
+        const fR = pF.x + hw * sF;
+        const fTop = pF.y - h * sF;
+        const fBot = pF.y;
+
+        const bL = pB.x - hw * sB;
+        const bR = pB.x + hw * sB;
+        const bTop = pB.y - h * sB;
+        const bBot = pB.y;
+
+        const isRed = ob.style === "rajdhani";
+        const bodyDark = isRed ? "#991b1b" : "#1e3a8a";
+        const bodyMain = isRed ? "#dc2626" : "#2563eb";
+        const bodyRoof = isRed ? "#7f1d1d" : "#172554";
+        const stripeCol = isRed ? "#fef08a" : "#e2e8f0";
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+        ctx.beginPath();
+        ctx.moveTo(bL, bBot);
+        ctx.lineTo(bR, bBot);
+        ctx.lineTo(fR, fBot + 4);
+        ctx.lineTo(fL, fBot + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Coach roof
+        ctx.fillStyle = bodyRoof;
+        ctx.beginPath();
+        ctx.moveTo(bL, bTop);
+        ctx.lineTo(bR, bTop);
+        ctx.lineTo(fR, fTop);
+        ctx.lineTo(fL, fTop);
+        ctx.closePath();
+        ctx.fill();
+
+        // Visible inner side wall depending on lane relative to camera
+        if (ob.x > camX + 0.2) {
+          ctx.fillStyle = bodyDark;
+          ctx.beginPath();
+          ctx.moveTo(bL, bTop);
+          ctx.lineTo(fL, fTop);
+          ctx.lineTo(fL, fBot);
+          ctx.lineTo(bL, bBot);
+          ctx.closePath();
+          ctx.fill();
+        } else if (ob.x < camX - 0.2) {
+          ctx.fillStyle = bodyDark;
+          ctx.beginPath();
+          ctx.moveTo(bR, bTop);
+          ctx.lineTo(fR, fTop);
+          ctx.lineTo(fR, fBot);
+          ctx.lineTo(bR, bBot);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Front Locomotive Face
+        const faceGrad = ctx.createLinearGradient(0, fTop, 0, fBot);
+        faceGrad.addColorStop(0, bodyMain);
+        faceGrad.addColorStop(0.75, bodyDark);
+        faceGrad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = faceGrad;
+        roundRectPath(ctx, fL, fTop, fR - fL, fBot - fTop, Math.max(2, 0.14 * sF));
+        ctx.fill();
+
+        // Express Horizontal Livery Stripe
+        const stY = fTop + (fBot - fTop) * 0.44;
+        ctx.fillStyle = stripeCol;
+        ctx.fillRect(fL, stY, fR - fL, Math.max(2, (fBot - fTop) * 0.11));
+
+        // Dual Cab Windshields
+        const wsY = fTop + (fBot - fTop) * 0.16;
+        const wsH = (fBot - fTop) * 0.22;
+        const wsW = (fR - fL) * 0.34;
+        ctx.fillStyle = "#090d1e";
+        ctx.fillRect(fL + (fR - fL) * 0.11, wsY, wsW, wsH);
+        ctx.fillRect(fR - (fR - fL) * 0.11 - wsW, wsY, wsW, wsH);
+
+        // Glowing Headlight Cluster (Upper cyclops light + twin lower marker lamps)
+        ctx.fillStyle = "#fef9c3";
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(pF.x, fTop + (fBot - fTop) * 0.08, Math.max(2, 0.1 * sF), 0, Math.PI * 2);
+        ctx.arc(fL + (fR - fL) * 0.2, fTop + (fBot - fTop) * 0.68, Math.max(2, 0.11 * sF), 0, Math.PI * 2);
+        ctx.arc(fR - (fR - fL) * 0.2, fTop + (fBot - fTop) * 0.68, Math.max(2, 0.11 * sF), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Red-and-white buffer cowcatcher bar
+        const cowY = fBot - (fBot - fTop) * 0.14;
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(fL + 2, cowY, fR - fL - 4, Math.max(2, (fBot - fTop) * 0.1));
+      }
+
+      function drawBarricade(ob) {
+        const p = project(ob.x, 0, ob.z);
+        const s = p.s;
+        const w = 2.05 * s;
+        const h = 1.15 * s;
+        const x = p.x - w * 0.5;
+        const y = p.y - h;
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(x, p.y - 2, w, Math.max(3, 0.14 * s));
+
+        // Support legs
+        ctx.fillStyle = "#334155";
+        const legW = Math.max(2, 0.14 * s);
+        ctx.fillRect(x + w * 0.12, p.y - h * 0.45, legW, h * 0.45);
+        ctx.fillRect(x + w * 0.88 - legW, p.y - h * 0.45, legW, h * 0.45);
+
+        // Main yellow hazard panel
+        const panelH = h * 0.62;
+        ctx.save();
+        roundRectPath(ctx, x, y, w, panelH, Math.max(2, 0.08 * s));
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.clip();
+
+        // Crisp black diagonal hazard stripes
+        ctx.fillStyle = "#09090b";
+        const stripeCount = 6;
+        const sw = w / stripeCount;
+        for (let i = -1; i < stripeCount + 1; i++) {
+          const sx = x + i * sw * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, y);
+          ctx.lineTo(sx + sw * 0.68, y);
+          ctx.lineTo(sx + sw * 0.18, y + panelH);
+          ctx.lineTo(sx - sw * 0.5, y + panelH);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Dark border + red reflector end caps
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(1, 0.04 * s);
+        roundRectPath(ctx, x, y, w, panelH, Math.max(2, 0.08 * s));
+        ctx.stroke();
+
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(x, y, Math.max(2, 0.12 * s), panelH);
+        ctx.fillRect(x + w - Math.max(2, 0.12 * s), y, Math.max(2, 0.12 * s), panelH);
+      }
+
+      function drawSignalGantry(ob) {
+        const p = project(ob.x, 0, ob.z);
+        const s = p.s;
+        const spanW = 2.25 * s;
+        const topH = 3.25 * s;
+        const clearH = 1.52 * s; // Slide clearance underneath!
+        const beamH = topH - clearH;
+
+        const leftX = p.x - spanW * 0.5;
+        const rightX = p.x + spanW * 0.5;
+        const postW = Math.max(2, 0.15 * s);
+
+        // Tall steel side stanchions
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(leftX, p.y - topH, postW, topH);
+        ctx.fillRect(rightX - postW, p.y - topH, postW, topH);
+
+        // Overhead Red & White striped SIGNAL gate beam
+        const beamY = p.y - topH;
+        ctx.save();
+        roundRectPath(ctx, leftX, beamY, spanW, beamH * 0.72, Math.max(2, 0.08 * s));
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.clip();
+
+        ctx.fillStyle = "#dc2626";
+        const segW = spanW / 6;
+        for (let i = 0; i < 6; i += 2) {
+          ctx.fillRect(leftX + i * segW, beamY, segW, beamH * 0.72);
+        }
+        ctx.restore();
+
+        // Dark SIGNAL plate in center
+        const plateW = spanW * 0.52;
+        const plateH = beamH * 0.36;
+        const plateX = p.x - plateW * 0.5;
+        const plateY = beamY + beamH * 0.18;
+        ctx.fillStyle = "#090d1e";
+        roundRectPath(ctx, plateX, plateY, plateW, plateH, Math.max(2, 0.05 * s));
+        ctx.fill();
+
+        if (plateW > 20) {
+          ctx.fillStyle = "#f8fafc";
+          const fs = Math.max(6, Math.min(20, plateH * 0.66));
+          ctx.font = `900 ${fs}px "Segoe UI", Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("SIGNAL", p.x, plateY + plateH * 0.54, plateW * 0.88);
+        }
+
+        // Twin glowing red signal lamps
+        const blink = 0.7 + 0.3 * Math.sin(globalTime * 8);
+        const lampR = Math.max(2.5, 0.13 * s);
+        const lampY = beamY + beamH * 0.36;
+        ctx.fillStyle = `rgba(239, 68, 68, ${blink.toFixed(2)})`;
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(leftX + spanW * 0.14, lampY, lampR, 0, Math.PI * 2);
+        ctx.arc(rightX - spanW * 0.14, lampY, lampR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      /* ---------- Collectibles: Spinning 3D Gold ₹ Coins & Power-Ups ---------- */
+      function drawCoin(c) {
+        if (c.z < 1.5 || c.z > MAX_Z) return;
+        const bob = Math.sin(globalTime * 4.5 + c.z * 0.4) * 0.08;
+        const p = project(c.x, c.y + bob, c.z);
+        const r = Math.max(3, 0.36 * p.s);
+
+        const spin = Math.cos(globalTime * 5.2 + c.z * 0.35);
+        const rx = Math.max(1.8, r * Math.abs(spin));
+
+        // Ground shadow
+        const sh = project(c.x, 0.02, c.z);
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        ctx.ellipse(sh.x, sh.y, r * 0.75, Math.max(1.5, r * 0.25), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer metallic rim thickness for 3D coin look
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.ellipse(p.x + (spin >= 0 ? 1.5 : -1.5), p.y, rx, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gold face gradient
+        const grad = ctx.createLinearGradient(p.x - rx, p.y - r, p.x + rx, p.y + r);
+        grad.addColorStop(0, "#fef08a");
+        grad.addColorStop(0.5, "#facc15");
+        grad.addColorStop(1, "#d97706");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, rx, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = Math.max(0.8, r * 0.12);
+        ctx.stroke();
+
+        // Crisp Indian Rupee symbol ₹ when facing camera
+        if (rx > r * 0.42 && r > 7) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(rx / r, 1);
+          ctx.fillStyle = "#78350f";
+          ctx.font = `900 ${Math.round(r * 1.18)}px "Segoe UI", Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("₹", 0, 1);
+          ctx.restore();
+        }
+      }
+
+      function drawPowerUp(pu) {
+        if (pu.z < 1.5 || pu.z > MAX_Z) return;
+        const bob = Math.sin(globalTime * 4 + pu.z * 0.3) * 0.14;
+        const p = project(pu.x, pu.y + bob, pu.z);
+        const r = Math.max(5, 0.54 * p.s);
+
+        let glowCol = "#22d3ee";
+        let rimCol = "#67e8f9";
+        let icon = "🛡";
+        if (pu.type === "magnet") {
+          glowCol = "#ec4899";
+          rimCol = "#f9a8d4";
+          icon = "🧲";
+        } else if (pu.type === "star") {
+          glowCol = "#f59e0b";
+          rimCol = "#fde047";
+          icon = "⭐";
+        }
+
+        // Glowing halo
+        const halo = ctx.createRadialGradient(p.x, p.y, r * 0.2, p.x, p.y, r * 1.7);
+        halo.addColorStop(0, glowCol);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Translucent orb
+        ctx.fillStyle = "rgba(15, 23, 56, 0.85)";
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = Math.max(1.5, r * 0.14);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (r > 7) {
+          ctx.font = `${Math.round(r * 1.05)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(icon, p.x, p.y + 1);
+        }
+      }
+
+      function drawParticle(pt) {
+        if (pt.z < 1.2 || pt.z > MAX_Z) return;
+        const p = project(pt.x, pt.y, pt.z);
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        const sz = Math.max(1, pt.size * (p.s / 45));
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, sz, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      /* ---------- Screen-Space VFX: High-Speed Wind Streaks, Shield Shockwave, Impact Flash ---------- */
+      function drawScreenVFX() {
+        // Speed-lines / wind streaks on edges above 130 km/h
+        if (gameState === STATE.PLAYING && speedKmh > 130) {
+          const intensity = Math.min(1, (speedKmh - 130) / 80);
+          ctx.lineCap = "round";
+          for (let i = 0; i < speedLines.length; i++) {
+            const sl = speedLines[i];
+            const prog = (globalTime * sl.speed + sl.offset) % 1;
+            const edgeX = sl.side < 0 ? prog * W * 0.22 : W - prog * W * 0.22;
+            const y = sl.yRatio * H;
+            const alpha = Math.sin(prog * Math.PI) * 0.35 * intensity;
+
+            ctx.strokeStyle = `rgba(255, 237, 213, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(edgeX, y);
+            ctx.lineTo(edgeX - sl.side * sl.len * (0.4 + intensity * 0.6), y + (sl.yRatio - 0.5) * 18);
+            ctx.stroke();
+          }
+        }
+
+        // Shield shockwave ring
+        if (shockwaveAlpha > 0) {
+          const pCenter = project(player.x, player.y + 1.2, PLAYER_Z + 1.0);
+          ctx.strokeStyle = `rgba(103, 232, 249, ${shockwaveAlpha.toFixed(2)})`;
+          ctx.lineWidth = 6 * shockwaveAlpha;
+          ctx.beginPath();
+          ctx.arc(pCenter.x, pCenter.y, shockwaveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Red impact flash on derailment
+        if (impactFlash > 0) {
+          ctx.fillStyle = `rgba(239, 68, 68, ${(impactFlash * 0.48).toFixed(2)})`;
+          ctx.fillRect(-20, -20, W + 40, H + 40);
+        }
+      }
+
+      /* =========================================================================
+       * 12. MAIN 60 FPS GAME LOOP
+       * ========================================================================= */
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+
+      // Boot sequence
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
+
+      initStars();
+      initSpeedLines();
+      resizeCanvas();
+      resetWorld();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
